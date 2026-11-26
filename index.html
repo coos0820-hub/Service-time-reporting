@@ -171,7 +171,7 @@ body.station .notstation{display:none!important}
 </head>
 <body>
 <div class="ph">
-  <div><h1>報工系統<span class="h1en">Service Time Reporting</span></h1><div class="sub">台灣普熙 技術服務部 · 廠內 Workshop ／ 廠外 Field Service · V3.3<span class="role-tag" id="roleTag" style="display:none">報工電腦</span></div></div>
+  <div><h1>報工系統<span class="h1en">Service Time Reporting</span></h1><div class="sub">台灣普熙 技術服務部 · 廠內 Workshop ／ 廠外 Field Service · V3.4<span class="role-tag" id="roleTag" style="display:none">報工電腦</span></div></div>
   <div class="right"><span class="sync-st" id="syncSt">尚未設定共用檔</span><button class="sync-btn" id="upBtn" style="display:none;background:#6A1B9A" onclick="uploadClick()">📤 上傳</button><button class="sync-btn" id="whoBtn" style="display:none;background:rgba(255,255,255,.15)" onclick="whoDlg()" title="切換身分"></button><button class="sync-btn" id="syncBtn" onclick="syncNow(true)">🔄 同步</button><button class="sync-btn" style="background:rgba(255,255,255,.15)" title="使用說明" onclick="showWizard('help')">❓</button></div>
 </div>
 <div class="tabs">
@@ -322,9 +322,7 @@ body.station .notstation{display:none!important}
       <div class="row" style="margin-top:8px"><button class="btn btn-o btn-s" onclick="resetDevice(false)">重新設定這台裝置（保留紀錄）</button>
       <button class="btn btn-r btn-s" onclick="resetDevice(true)">全部清除</button></div></div>
     <div class="box notstation"><b>🔒 管理密碼</b>　<span id="pwSt" class="hint"></span>
-      <div class="row" style="margin-top:8px"><input type="password" class="inp" id="pw1" placeholder="新密碼" style="width:140px"><input type="password" class="inp" id="pw2" placeholder="再輸入一次" style="width:140px">
-        <button class="btn btn-b btn-s" onclick="setPw()">設定／變更</button><button class="btn btn-o btn-s" onclick="clearPw()">移除密碼</button></div>
-      <p>設定後，所有裝置（報工電腦、手機）打開 ⚙ 都要輸入密碼，避免清單被誤改。密碼會隨共用檔和設定連結同步到各裝置。<b>請記下密碼</b>，忘記時無法自行找回。</p></div>
+      <p>管理密碼和人員 PIN 統一在<b>入口網站 → 共用設定</b>設定，報工不能自己設定或移除。讀共用設定的電腦會把管理密碼帶進主檔，再隨共用檔和設定連結同步到各裝置（手機要重新傳設定連結）。</p></div>
     <div class="hint" id="dataInfo"></div>
   </div>
   <div class="mft"><span id="admMsg" class="hint" style="margin-right:auto;align-self:center"></span><button class="btn btn-o" onclick="openAdminReal()">↺ 還原未儲存的修改</button><button class="btn btn-p" onclick="saveAdmin()">💾 儲存</button></div>
@@ -409,7 +407,7 @@ function fixMaster(m){if(!Array.isArray(m.models))m.models=[...DEFAULT_MASTER.mo
     m.mig=[...m.mig,'v196']}
   return m}
 // ── 主檔：逐欄位時間戳，合併時各欄位取較新者（避免空白主檔蓋掉人員清單）──
-const MF=['staff','types','stations','customers','services','models','shifts','breaks','formUrl','adminHash','woFmt','rsPlan','people','perms','fsPlan','woIdx','custMin'];
+const MF=['staff','types','stations','customers','services','models','shifts','breaks','formUrl','adminHash','portalAdmin','woFmt','rsPlan','people','perms','fsPlan','woIdx','custMin'];
 const fts=(m,k)=>!m?0:(m.fts&&typeof m.fts==='object')?(+m.fts[k]||0):(m.updatedAt||0);
 function setMaster(ch){const now=Date.now(),m={...M(),fts:{}}; for(const k of MF) m.fts[k]=fts(M(),k);
   for(const k in ch){if(JSON.stringify(m[k]??'')!==JSON.stringify(ch[k]??'')){m[k]=ch[k];m.fts[k]=now}}
@@ -972,7 +970,7 @@ async function showFileName(){const h=await IDB.get('file').catch(()=>null);cons
   const ctl=document.getElementById('mCustL');if(ctl)ctl.textContent=shh&&SHMAN.customers?'客戶（🔒 共用設定）':'客戶（廠外）';
   const sl=document.getElementById('mStationL');if(sl)sl.textContent=shh&&SHMAN.stations?'站別（🔒 共用設定）':'站別（廠內）';
   const tsh=document.getElementById('mTimeSh');if(tsh)tsh.style.display=shh&&(SHMAN.shifts||SHMAN.breaks)?'':'none';
-  const pw=document.getElementById('pwSt');if(pw)pw.textContent=M().adminHash?'✔ 已設定':'（未設定，任何人都能改清單）';
+  const pw=document.getElementById('pwSt');if(pw)pw.textContent=M().portalAdmin?'✔ 使用入口網站的管理密碼':M().adminHash?'暫用報工舊密碼（這台還沒讀到入口網站的管理密碼）':'（未設定：請到入口網站 → 共用設定設定）';
   applyRole()}
 async function syncNow(interactive){
   if(syncing) return;
@@ -1057,6 +1055,7 @@ async function applyShSet(interactive,force){
     if(cst.length&&JSON.stringify(cst)!==JSON.stringify(M().customers)) ch.customers=cst;
     const cm={};(Array.isArray(j.customers)?j.customers:[]).forEach(c=>{const n=String(c&&c.name||'').trim();if(n&&+c.min>0)cm[n]=+c.min});
     if(Object.keys(cm).length&&JSON.stringify(cm)!==JSON.stringify(M().custMin||{})) ch.custMin=cm;
+    const pa=typeof j.adminHash==='string'?j.adminHash:'';if(pa!==(M().portalAdmin||'')) ch.portalAdmin=pa; // 入口網站管理密碼（SHA-256 'svc-portal:'），跟主檔同步到所有裝置
     const pl=ppl.map(x=>({name:String(x.name).trim(),roles:(x.roles||[]).filter(r=>typeof r==='string'),pin:x.pin||''}));
     if(JSON.stringify(pl)!==JSON.stringify(M().people||[])) ch.people=pl;
     SHMAN={stations:!!stn.length,shifts:okT(j.shifts),breaks:okT(j.breaks),staff:!!stf.length,customers:!!cst.length,models:!!fam.length};
@@ -1350,21 +1349,26 @@ const TRUST_KEY='svc_report_admin_trust'; let adminOK=false, pwNext=null;
 async function hashPw(pw){const t='svc-report|'+pw;
   if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return 'h1:'+[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
   let h1=0x811c9dc5,h2=5381;for(const c of t){const k=c.codePointAt(0);h1=Math.imul(h1^k,16777619)>>>0;h2=(Math.imul(h2,33)+k)>>>0}return 'h0:'+h1.toString(16)+h2.toString(16)}
-function needPw(){const h=M().adminHash; if(!h||adminOK) return false; if(localStorage.getItem(TRUST_KEY)===h){adminOK=true;return false} return true}
-function withAdmin(fn){if(!needPw()) return fn(); pwNext=fn;
+/* 管理密碼統一用入口網站的（主檔 portalAdmin）；入口網站沒設才退回報工舊密碼（adminHash）；兩者都沒有就不能進管理 */
+const effH=()=>M().portalAdmin||M().adminHash||'';
+async function portalSha(v){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('svc-portal:'+v));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+/* 新裝置（還沒有人員名單、也沒有任何管理密碼）：只開放「同步」分頁，讓它先連共用檔／共用設定 */
+const freshDev=()=>!authOn()&&!effH();
+function needPw(){if(adminOK) return false; const h=effH(); if(!h) return true; if(localStorage.getItem(TRUST_KEY)===h){adminOK=true;return false} return true}
+function withAdmin(fn){if(!needPw()) return fn(); if(!effH()){alert('還沒有管理密碼。\n請到入口網站 → 共用設定設定管理密碼；這台在 ⚙ → 同步 連結共用設定或共用檔後就會套用。');return} pwNext=fn;
   document.getElementById('pwIn').value='';document.getElementById('pwErr').textContent='';document.getElementById('pwTrust').checked=false;
   document.getElementById('pwDlg').classList.add('on'); setTimeout(()=>document.getElementById('pwIn').focus(),50)}
-async function pwOk(){const h=await hashPw(document.getElementById('pwIn').value);
-  if(h!==M().adminHash){document.getElementById('pwErr').textContent='密碼不對';return}
+async function pwOk(){const v=document.getElementById('pwIn').value,P=M().portalAdmin;const h=P?await portalSha(v):await hashPw(v);
+  if(!v||h!==effH()){document.getElementById('pwErr').textContent='密碼不對';return}
   adminOK=true; if(document.getElementById('pwTrust').checked&&!isStation()) localStorage.setItem(TRUST_KEY,h);
   document.getElementById('pwDlg').classList.remove('on'); const f=pwNext; pwNext=null; if(f) f()}
 function pwCancel(){pwNext=null;document.getElementById('pwDlg').classList.remove('on')}
-async function setPw(){const a=document.getElementById('pw1').value,b=document.getElementById('pw2').value;
+async function setPw(){return; /* 已停用：管理密碼只在入口網站設定 */const a=document.getElementById('pw1').value,b=document.getElementById('pw2').value;
   if(a.length<4){alert('密碼至少 4 個字');return} if(a!==b){alert('兩次輸入的密碼不一樣');return}
   const h=await hashPw(a); setMaster({adminHash:h}); adminOK=true;
   localStorage.removeItem(TRUST_KEY); document.getElementById('pw1').value='';document.getElementById('pw2').value=''; showFileName(); autoSync();
   alert('已設定管理密碼。同步後所有裝置的 ⚙ 都需要密碼；手機要重新傳設定連結才會套用。')}
-function clearPw(){if(!M().adminHash) return; if(!confirm('移除管理密碼？所有裝置的 ⚙ 將不再需要密碼。'))return;
+function clearPw(){return; /* 已停用 */if(!M().adminHash) return; if(!confirm('移除管理密碼？所有裝置的 ⚙ 將不再需要密碼。'))return;
   setMaster({adminHash:''}); localStorage.removeItem(TRUST_KEY); showFileName(); autoSync()}
 function autoSync(){syncNow(false)}
 setInterval(autoSync,120000);
@@ -1384,26 +1388,26 @@ const SS={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set
 const repPeople=()=>(M().people||[]).filter(p=>p&&p.name&&(p.roles||[]).some(r=>REP_STAFF_ROLES.includes(r)));
 const authOn=()=>repPeople().length>0;
 const roleOfP=p=>(p.roles||[]).includes('chief')?'chief':'eng';
-function curRole(){if(adminOK)return'admin';if(!authOn()&&!M().adminHash)return'admin';return authOn()?(SS.get('rep_role')||'guest'):'guest'}
+function curRole(){if(adminOK)return'admin';return authOn()?(SS.get('rep_role')||'guest'):'guest'}
 function curName(){return (authOn()&&SS.get('rep_me'))||myName()}
-function PV(key){const role=curRole();if(key==='set.perm')return role==='admin'?'Y':'N';const i=REP_ROLES.findIndex(r=>r[0]===role);const p=(M().perms||{})[key];if(p&&p[role])return p[role];const d=REP_PERM.find(x=>x[0]===key);return d?(d[3][i]||'N'):'N'}
+function PV(key){const role=curRole();if(key==='set.perm')return role==='admin'?'Y':'N';if(key==='set.sync'&&role!=='admin'&&freshDev())return'Y';const i=REP_ROLES.findIndex(r=>r[0]===role);const p=(M().perms||{})[key];if(p&&p[role])return p[role];const d=REP_PERM.find(x=>x[0]===key);return d?(d[3][i]||'N'):'N'}
 const can=k=>PV(k)==='Y';
 function need(k){if(can(k))return true;alert('目前身分（'+((REP_ROLES.find(r=>r[0]===curRole())||[])[1]||'')+'）沒有這個權限。\n請按右上角 👤 切換身分。');return false}
 function mayTouch(staff){if(can('rec.others'))return true;const me=curName();if(me&&staff===me)return true;alert(me?`目前身分只能報自己的工時（${me}）。`:'目前身分只能報自己的工時，請先按右上角 👤 登入。');return false}
 async function pinSha(v){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fsd:pin:'+v));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-function paintWho(){const b=document.getElementById('whoBtn');if(!b)return;if(!authOn()){b.style.display='none';return}b.style.display='';const r=curRole();
+function paintWho(){const b=document.getElementById('whoBtn');if(!b)return;if(!authOn()){b.style.display='';b.textContent=adminOK?'👤 管理者':'⚠ 還沒有人員名單，只能報工';return}b.style.display='';const r=curRole();
   b.textContent='👤 '+(r==='admin'?'管理者':r==='guest'?'未登入':(SS.get('rep_me')||'')+'｜'+((REP_ROLES.find(x=>x[0]===r)||[])[1]||''))}
 function whoClose(){document.getElementById('whoDlgBg').classList.remove('on')}
 function whoDlg(){const L=repPeople(),grp=r=>L.filter(p=>roleOfP(p)===r);
   const row=(r,lab)=>{const g=grp(r);return g.length?`<div class="hint" style="margin-bottom:4px">${lab}</div><div class="chips" style="margin-bottom:10px">${g.map(p=>`<button class="chip" data-who="${r}" data-n="${esc(p.name)}">${esc(p.name)}</button>`).join('')}</div>`:''};
   const body=document.getElementById('whoBody');
   body.innerHTML=row('eng','工程師')+row('chief','主任')+`<div class="hint" style="margin-bottom:4px">其他</div><div class="chips"><button class="chip" data-who="admin">🔧 系統管理員</button><button class="chip" data-who="guest">登出（共用報工電腦）</button></div>
-    <p class="hint" style="margin-top:10px">PIN 和訊息單系統、Repair Shop 共用（入口網站「共用設定」維護）。沒設 PIN 的人請先到訊息單系統或 Repair Shop 設定。</p>`;
+    <p class="hint" style="margin-top:10px">PIN 和訊息單系統、Repair Shop 共用，只能由管理者在入口網站「共用設定 → 人員」設定。管理密碼也和入口網站相同。</p>`;
   document.getElementById('whoDlgBg').classList.add('on');
   body.onclick=async e=>{const t=e.target.closest('[data-who]');if(!t)return;const r=t.dataset.who,n=t.dataset.n||'';
     if(r==='guest'){adminOK=false;SS.del('rep_role');SS.del('rep_me');whoClose();afterWho();return}
-    if(r==='admin'){whoClose();if(!M().adminHash){adminOK=true;afterWho();return}adminOK=false;withAdmin(()=>afterWho());return}
-    const p=L.find(x=>x.name===n);if(!p||!p.pin){alert(n+' 還沒有 PIN。請先在訊息單系統或 Repair Shop 登入一次設定 PIN，入口網站同步後就能在這裡使用。');return}
+    if(r==='admin'){whoClose();adminOK=false;withAdmin(()=>{adminOK=true;afterWho()});return}
+    const p=L.find(x=>x.name===n);if(!p||!p.pin){alert(n+' 還沒有 PIN。\n請管理者到入口網站 → 共用設定 → 人員設定 PIN，這台讀到共用設定（或同步共用檔）後就能使用。');return}
     body.innerHTML=`<div style="font-size:16px;font-weight:800;margin-bottom:8px">${esc(n)}</div><input type="password" class="inp" id="whoPin" style="width:100%" placeholder="PIN" inputmode="numeric"><div id="whoErr" style="color:var(--red);font-size:13px;margin-top:6px"></div><div class="row" style="margin-top:10px"><button class="btn btn-p" id="whoOk">確定</button></div>`;
     body.onclick=null;const go=async()=>{if(await pinSha(document.getElementById('whoPin').value)!==p.pin){document.getElementById('whoErr').textContent='PIN 錯誤';return}
       adminOK=false;SS.set('rep_role',r);SS.set('rep_me',n);whoClose();afterWho()};
@@ -1415,7 +1419,7 @@ function applyPerm(){const rt=document.querySelector('.tab[data-p="rpt"]');if(rt
 const ADM_TABS=[['shared','set.list'],['list','set.list'],['time','set.time'],['sync','set.sync'],['data','set.data'],['trash','set.data'],['perm','set.perm']];
 function admTabs(){return ADM_TABS.filter(t=>can(t[1])).map(t=>t[0])}
 function renderPerm(){const t=document.getElementById('permTbl');if(!t)return;const pm=M().perms||{};
-  document.getElementById('permNote').innerHTML=authOn()?'':'<b>共用設定還沒有人員名單（或這台還沒讀到），登入功能尚未啟用；目前只有「管理者」（管理密碼）與「其他」兩種身分。</b>';
+  document.getElementById('permNote').innerHTML=authOn()?'':(freshDev()?'<b>這台還沒有設定：請在「同步」分頁連結共用設定或共用檔。讀到人員名單和管理密碼前，只能使用同步設定。</b>':'<b>這台還沒讀到共用設定的人員名單；目前只有「管理者」（入口網站管理密碼）與「其他」兩種身分。</b>');
   t.innerHTML='<tr><th>功能</th><th>說明</th>'+REP_ROLES.map(r=>`<th>${r[1]}</th>`).join('')+'</tr>'+REP_PERM.map(([k,l,d,def])=>`<tr><td>${esc(l)}</td><td class="hint" style="white-space:normal">${esc(d)}</td>${REP_ROLES.map(([r],i)=>{const v=(pm[k]||{})[r]||def[i];const fx=r==='admin'&&k.startsWith('set.');return `<td><select class="inp" data-pk="${k}" data-pr="${r}"${fx?' disabled':''}><option value="Y"${v==='Y'?' selected':''}>可</option><option value="N"${v==='N'?' selected':''}>不可</option></select></td>`}).join('')}</tr>`).join('')}
 function permSave(){if(!need('set.perm'))return;const pm={};document.querySelectorAll('#permTbl [data-pk]').forEach(x=>{(pm[x.dataset.pk]=pm[x.dataset.pk]||{})[x.dataset.pr]=x.value});setMaster({perms:pm});renderPerm();applyPerm();autoSync();alert('權限已儲存，同步後其他電腦與手機生效（手機要重新傳設定連結）。')}
 function permDefault(){if(!confirm('權限恢復預設值？'))return;setMaster({perms:{}});renderPerm();applyPerm();autoSync()}

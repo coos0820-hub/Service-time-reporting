@@ -78,6 +78,7 @@ table.dt tr.tot td{font-weight:700;background:var(--grey4)}
 .kc .kv{font-size:24px;font-weight:800}
 .rtabs{display:flex;gap:4px;margin-left:12px}.rtab{border:none;background:none;padding:6px 12px;font-size:13px;font-weight:700;color:var(--grey2);cursor:pointer;border-bottom:2px solid transparent}.rtab.on{color:var(--blue);border-bottom-color:var(--blue)}
 .rctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px;padding:10px 12px;background:var(--grey4);border-radius:9px}.rsep{width:1px;height:22px;background:var(--border);margin:0 4px}
+.rfam:hover{box-shadow:0 0 0 2px var(--blue2)}tr.rflash td{background:#FFF59D!important;transition:background .3s}
 .rab{display:flex;justify-content:center;gap:10px;font-size:15px;font-weight:800}.rdl{font-size:11px;font-weight:700;margin-top:3px}.rh3{font-size:13px;margin:16px 0 6px}
 .rchart{border:1px solid var(--border);border-radius:9px;padding:10px 12px;margin-bottom:12px;background:#fff}.rch-hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}.rch-hd span{display:flex;gap:6px;align-items:center}
 .kc .kl{font-size:11.5px;color:var(--grey2)}
@@ -175,7 +176,7 @@ body.station .notstation{display:none!important}
 </head>
 <body>
 <div class="ph">
-  <div><h1>報工系統<span class="h1en">Service Time Reporting</span></h1><div class="sub">台灣普熙 技術服務部 · 廠內 Workshop ／ 廠外 Field Service · V3.5<span class="role-tag" id="roleTag" style="display:none">報工電腦</span></div></div>
+  <div><h1>報工系統<span class="h1en">Service Time Reporting</span></h1><div class="sub">台灣普熙 技術服務部 · 廠內 Workshop ／ 廠外 Field Service · V3.5.1<span class="role-tag" id="roleTag" style="display:none">報工電腦</span></div></div>
   <div class="right"><span class="sync-st" id="syncSt">尚未設定共用檔</span><button class="sync-btn" id="upBtn" style="display:none;background:#6A1B9A" onclick="uploadClick()">📤 上傳</button><button class="sync-btn" id="whoBtn" style="display:none;background:rgba(255,255,255,.15)" onclick="whoDlg()" title="切換身分"></button><button class="sync-btn" id="syncBtn" onclick="syncNow(true)">🔄 同步</button><button class="sync-btn" style="background:rgba(255,255,255,.15)" title="使用說明" onclick="showWizard('help')">❓</button></div>
 </div>
 <div class="tabs">
@@ -215,7 +216,7 @@ body.station .notstation{display:none!important}
   </div>
   <div class="panel" id="p-adm">
  <div class="card admcard">
-  <div class="card-hd"><h2>⚙ 設定</h2><span class="hint">程式版本 V3.5</span></div>
+  <div class="card-hd"><h2>⚙ 設定</h2><span class="hint">程式版本 V3.5.1</span></div>
   <div class="mtabs">
     <button class="mtab on" data-m="shared" onclick="mTab('shared')">人員／客戶／機種／站別</button>
     <button class="mtab" data-m="list" onclick="mTab('list')">清單</button>
@@ -969,6 +970,8 @@ function rPrintTrend(){const im=id=>{const c=document.getElementById(id);return 
    <table><tr><th>月份</th><th>總工時</th><th>廠內</th><th>廠外現場</th><th>交通</th><th>利用率</th><th>交通佔廠外</th><th>工單數</th><th>平均每工單 h</th></tr>${D.map(({m,s})=>`<tr><td>${m}</td><td>${fmt1(s.total)}</td><td>${fmt1(s.ws)}</td><td>${fmt1(s.fsOn)}</td><td>${fmt1(s.trv)}</td><td>${s.util==null?'—':fmt1(s.util)+'%'}</td><td>${s.trvPct==null?'—':fmt1(s.trvPct)+'%'}</td><td>${s.woN}</td><td>${s.woAvg==null?'—':fmt1(s.woAvg)}</td></tr>`).join('')}</table>
    <p class="hint">利用率＝報工時數 ÷ 應出勤時數（扣週六日與國定假日，不扣請假）。列印時間 ${new Date().toLocaleString()}</p>`)}
 
+function rGoFam(f){const tr=[...document.querySelectorAll('#rBody tr[data-fam]')].find(x=>x.dataset.fam===f);if(!tr)return;
+  tr.scrollIntoView({behavior:'smooth',block:'center'});tr.classList.add('rflash');setTimeout(()=>tr.classList.remove('rflash'),1800)}
 function renderDetail(){
   const raw=monthRecs(), recs=explode(raw), codes=M().types.map(code);
   const H=r=>HRS(r);
@@ -982,6 +985,17 @@ function renderDetail(){
     <div class="kc"><div class="kv co">${fmt1(travel)}</div><div class="kl">其中交通 h</div></div>
     <div class="kc"><div class="kv">${raw.length}</div><div class="kl">報工筆數</div></div>
     <div class="kc"><div class="kv ${bad.length?'cr':''}">${bad.length}</div><div class="kl">待修正</div></div></div>`;
+  // V3.5.1 機種別大圖示（依工時排序；佔比＝佔總工時；點卡片跳到 ③ 機種實績）
+  {const wm={};explode(live()).filter(r=>r.wo&&(r.model||r.modelNo)).sort((x,y)=>x.updatedAt-y.updatedAt).forEach(r=>{wm[r.wo]={model:r.model||(wm[r.wo]||{}).model||''}});
+   const fam=r=>r.model||(wm[r.wo]||{}).model||'',g={};recs.forEach(r=>{const f=fam(r);if(f)(g[f]=g[f]||[]).push(r)});
+   const tot=sum(recs),rows=Object.entries(g).map(([f,rs])=>{const w=new Set(rs.filter(r=>r.wo).map(r=>r.wo)).size,t=sum(rs),tw=sum(rs.filter(r=>r.wo));
+     return {f,t,ws:sum(rs.filter(r=>r.kind==='WS')),fs:sum(rs.filter(r=>r.kind==='FS')),w,avg:w?tw/w:null,pc:tot?t/tot*100:0}}).sort((a,b)=>b.t-a.t);
+   if(rows.length)h+=`<h3 style="font-size:13px;margin:6px 0">機種別（依工時排序，佔比＝佔總工時；點卡片看 ③ 各型號明細）</h3><div class="kpig" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${rows.map((x,i)=>{const c=RPAL[i%RPAL.length];
+     return `<div class="kc rfam" style="text-align:left;border-left:5px solid ${c};cursor:pointer" onclick="rGoFam(this.dataset.f)" data-f="${esc(x.f)}" title="看 ③ 機種實績的 ${esc(x.f)} 各型號">
+     <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px">${esc(x.f)}</b><span class="kl">${fmt1(x.pc)}%</span></div>
+     <div class="kv" style="color:${c}">${fmt1(x.t)}<span style="font-size:13px;font-weight:600"> h</span></div>
+     <div style="height:6px;background:#dde3ea;border-radius:3px;margin:4px 0 6px"><div style="height:6px;width:${Math.min(100,x.pc).toFixed(1)}%;background:${c};border-radius:3px"></div></div>
+     <div class="kl">廠內 <b>${fmt1(x.ws)}</b> h · 廠外 <b>${fmt1(x.fs)}</b> h</div><div class="kl">工單 <b>${x.w}</b> 張 · 平均每工單 <b>${x.avg==null?'—':fmt1(x.avg)}</b> h</div></div>`}).join('')}</div>`}
   // 人員 × 類型
   h+=`<h3 style="font-size:13px;margin:6px 0">① 人員 × 工作類型（小時）</h3><div class="tw"><table class="dt"><tr><th>人員</th>${codes.map(c=>`<th class="n">${esc(c)}</th>`).join('')}<th class="n">合計</th></tr>`;
   const colT=codes.map(()=>0);
@@ -1007,14 +1021,14 @@ function renderDetail(){
   // 機種實績
   const mr=recs.filter(r=>mOf(r)||mnOf(r));
   const grp={};mr.forEach(r=>{const m=mOf(r)||'(未選機種)',n=mnOf(r)||'(未填型號)';((grp[m]=grp[m]||{})[n]=grp[m][n]||[]).push(r)});
-  const mRow=(label,rs,cls,indent)=>{const wsr=rs.filter(r=>r.kind==='WS'),nW=new Set(rs.filter(r=>r.wo).map(r=>r.wo)).size,t=sum(rs),tw=sum(rs.filter(r=>r.wo));
-    return `<tr class="${cls}"><td style="${indent?'padding-left:26px':''}">${label}</td><td class="n">${nW||'-'}</td><td class="n">${rs.length}</td>
+  const mRow=(label,rs,cls,indent,fk)=>{const wsr=rs.filter(r=>r.kind==='WS'),nW=new Set(rs.filter(r=>r.wo).map(r=>r.wo)).size,t=sum(rs),tw=sum(rs.filter(r=>r.wo));
+    return `<tr class="${cls}"${fk?` data-fam="${esc(fk)}"`:''}><td style="${indent?'padding-left:26px':''}">${label}</td><td class="n">${nW||'-'}</td><td class="n">${rs.length}</td>
       ${st.map(s=>`<td class="n">${nf(sum(wsr.filter(r=>r.station===s)))}</td>`).join('')}<td class="n">${nf(sum(wsr.filter(r=>!st.includes(r.station))))}</td>
       <td class="n">${nf(sum(rs.filter(r=>r.kind==='FS')))}</td><td class="n"><b>${fmt1(t)}</b></td><td class="n">${nW?fmt1(tw/nW):'-'}</td></tr>`};
   h+=`<h3 style="font-size:13px;margin:16px 0 6px">③ 機種實績（本期間，機種小計 → 各型號）</h3><div class="tw"><table class="dt"><tr><th>機種／型號</th><th class="n">工單數</th><th class="n">筆數</th>${st.map(s=>`<th class="n">${esc(s)}</th>`).join('')}<th class="n">廠內其他</th><th class="n">廠外</th><th class="n">合計 h</th><th class="n">平均每工單 h</th></tr>`;
   const mKeys=Object.keys(grp).sort((a,b)=>{const ia=M().models.indexOf(a),ib=M().models.indexOf(b);return (ia<0?999:ia)-(ib<0?999:ib)||a.localeCompare(b)});
   if(!mKeys.length) h+=`<tr><td colspan="${st.length+7}" class="empty">本期間沒有填機種或型號的紀錄</td></tr>`;
-  mKeys.forEach(m=>{const all=Object.values(grp[m]).flat();h+=mRow('<b>'+esc(m)+'</b>',all,'tot',false);
+  mKeys.forEach(m=>{const all=Object.values(grp[m]).flat();h+=mRow('<b>'+esc(m)+'</b>',all,'tot',false,m);
     Object.keys(grp[m]).sort().forEach(n=>h+=mRow(esc(n),grp[m][n],'',true))});
   h+=`</table></div><div class="hint" style="margin-top:4px">平均每工單 h = 有填工單號的工時 ÷ 工單數。工單只要有一筆填了機種、型號，同工單的其他筆會自動歸到同一機種。沒填工單也沒填機種的紀錄（例如 5S、教育訓練）不列入本表。</div>`;
   // 客戶（含服務項目拆分）

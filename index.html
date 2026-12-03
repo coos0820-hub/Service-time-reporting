@@ -176,7 +176,7 @@ body.station .notstation{display:none!important}
 </head>
 <body>
 <div class="ph">
-  <div><h1>報工系統<span class="h1en">Service Time Reporting</span></h1><div class="sub">台灣普熙 技術服務部 · 廠內 Workshop ／ 廠外 Field Service · V3.5.1<span class="role-tag" id="roleTag" style="display:none">報工電腦</span></div></div>
+  <div><h1>報工系統<span class="h1en">Service Time Reporting</span></h1><div class="sub">台灣普熙 技術服務部 · 廠內 Workshop ／ 廠外 Field Service · V3.5.2<span class="role-tag" id="roleTag" style="display:none">報工電腦</span></div></div>
   <div class="right"><span class="sync-st" id="syncSt">尚未設定共用檔</span><button class="sync-btn" id="upBtn" style="display:none;background:#6A1B9A" onclick="uploadClick()">📤 上傳</button><button class="sync-btn" id="whoBtn" style="display:none;background:rgba(255,255,255,.15)" onclick="whoDlg()" title="切換身分"></button><button class="sync-btn" id="syncBtn" onclick="syncNow(true)">🔄 同步</button><button class="sync-btn" style="background:rgba(255,255,255,.15)" title="使用說明" onclick="showWizard('help')">❓</button></div>
 </div>
 <div class="tabs">
@@ -216,7 +216,7 @@ body.station .notstation{display:none!important}
   </div>
   <div class="panel" id="p-adm">
  <div class="card admcard">
-  <div class="card-hd"><h2>⚙ 設定</h2><span class="hint">程式版本 V3.5.1</span></div>
+  <div class="card-hd"><h2>⚙ 設定</h2><span class="hint">程式版本 V3.5.2</span></div>
   <div class="mtabs">
     <button class="mtab on" data-m="shared" onclick="mTab('shared')">人員／客戶／機種／站別</button>
     <button class="mtab" data-m="list" onclick="mTab('list')">清單</button>
@@ -1097,6 +1097,7 @@ async function pickShared(create){
     if(!create){const t=(await (await h.getFile()).text()).trim(); let ok=!t;
       if(t){try{ok=JSON.parse(t).app==='service-report'}catch(e){ok=false}}
       if(!ok||/^push_/i.test(h.name)){alert(`「${h.name}」不是共用檔${/^push_/i.test(h.name)?'（這是收件匣裡的上傳檔）':''}。\n請選「&職代用」資料夾裡的「報工_shared.json」。`);return}}
+    localStorage.removeItem(SHCNT_KEY); if(create||!(await h.getFile()).size) allowEmptyOnce=true;
     await IDB.set('file',h); if(formUrl()){localStorage.removeItem(FORM_KEY);formQueue=[];updUpBtn()} await syncNow(true);
   }catch(e){if(e.name!=='AbortError')alert('設定失敗：'+e.message)}
 }
@@ -1138,24 +1139,43 @@ async function syncNow(interactive){
   if(p!=='granted'){if(!interactive){setSt('需授權：請按「🔄 同步」','#FFAB91');return}
     p=await h.requestPermission({mode:'readwrite'}); if(p!=='granted'){setSt('未授權，無法同步','#FFAB91');return}}
   syncing=true; setSt('同步中…');
+  const firstUse=allowEmptyOnce; allowEmptyOnce=false;
   try{
     const txt=await (await h.getFile()).text();
-    let remote=null;
-    if(txt.trim()){remote=JSON.parse(txt); if(remote.app!=='service-report') throw new Error('選到的不是報工共用檔')}
+    const remote=checkShared(txt,firstUse);
     DB=mergeDB(DB,remote);
     const inbox=await readInbox(interactive);
     inbox.items.forEach(it=>{DB=mergeDB(DB,{records:it.data.records||[],master:it.data.master||{updatedAt:0}})});
     const shMsg=(await applyShSet(interactive))+(await applyRsPlan(interactive))+(await applyFsDir(interactive))+(await applyRsDir(interactive));
     const out=JSON.stringify(DB);
     const w=await h.createWritable(); await w.write(out); await w.close();
+    localStorage.setItem(SHCNT_KEY,JSON.stringify({n:DB.records.length,at:Date.now(),file:h.name}));
     for(const it of inbox.items){try{await inbox.dir.removeEntry(it.name)}catch(e){}}
     persist(); renderAll(true);
     let drift=0; try{const f2=await h.getFile(); drift=Math.round((Date.now()-f2.lastModified)/60000)}catch(e){}
     const sp=await spBackup(out,interactive);
     const warn=Math.abs(drift)>=5?` ⚠ 這台電腦時間和共用檔差 ${Math.abs(drift)} 分鐘，請 IT 校時`:'';
     setSt(`${inbox.items.length?'收件匣 '+inbox.items.length+' 批已併入 · ':''}✔ 已同步 ${new Date().toLocaleTimeString('zh-TW',{hour12:false,hour:'2-digit',minute:'2-digit'})}（${h.name}，${live().length} 筆${sp}${shMsg}）${warn}`,warn?'#FFAB91':'#A5D6A7');
-  }catch(e){setSt('同步失敗：'+e.message,'#FFAB91'); if(interactive) alert('同步失敗：'+e.message)}
+  }catch(e){
+    if(e.shBad){setSt('⛔ 已停止同步：'+e.message+'（資料沒有寫入，請通知管理者）','#FF8A80'); if(interactive) alert('⛔ 已停止同步，這台的資料沒有寫入共用檔。\n\n原因：'+e.message+'\n\n'+SH_FIX)}
+    else{setSt('同步失敗：'+e.message,'#FFAB91'); if(interactive) alert('同步失敗：'+e.message)}}
   finally{syncing=false; showFileName()}
+}
+// ── V3.5.2 共用檔壞檔保護：空檔、沒有紀錄、筆數驟減都不寫入（避免用這台的資料蓋掉別台的紀錄） ──
+const SHCNT_KEY='svc_report_shcnt'; let allowEmptyOnce=false;
+const SH_FIX='處理方式：\n1. 等 5 分鐘再按「🔄 同步」（可能是 OneDrive 或中繼還在複製）。\n2. 還是一樣：請管理者到 SharePoint「10_報工」資料夾，在共用檔按「⋯」→「版本歷程記錄」，下載最後一個正常的版本，覆蓋看板 PC 的 S:\\10_報工 裡同名的檔，再按同步。\n在修好之前，每台的紀錄都安全地留在各自的瀏覽器裡，不會遺失。';
+function shErr(m){const e=new Error(m);e.shBad=true;return e}
+function checkShared(txt,firstUse){
+  const t=String(txt||'').replace(/^\uFEFF/,'').trim();
+  if(!t){if(firstUse) return null; throw shErr('共用檔是空的（0 KB）')}
+  let r;try{r=JSON.parse(t)}catch(e){throw shErr('共用檔內容不完整或格式錯誤（'+t.length+' 字元，可能是同步到一半）')}
+  if(!r||r.app!=='service-report') throw new Error('選到的不是報工共用檔');
+  if(!Array.isArray(r.records)) throw shErr('共用檔內容不完整（沒有報工紀錄清單）');
+  let last=null;try{last=JSON.parse(localStorage.getItem(SHCNT_KEY))}catch(e){}
+  const prev=last&&+last.n||0, n=r.records.length;
+  if(!firstUse&&prev>0&&n===0) throw shErr(`共用檔的報工紀錄是 0 筆（上次同步時有 ${prev} 筆）`);
+  if(!firstUse&&prev>=10&&n<prev/2) throw shErr(`共用檔只剩 ${n} 筆（上次同步時有 ${prev} 筆，少了一半以上）`);
+  return r;
 }
 // ── Repair Shop 排程檔（rs_kiosk.json）→ 主檔 rsPlan，再隨同步傳到其他電腦和手機 ──
 async function pickRsPlan(){

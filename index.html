@@ -176,7 +176,7 @@ body.station .notstation{display:none!important}
 </head>
 <body>
 <div class="ph">
-  <div><h1>報工系統<span class="h1en">Service Time Reporting</span></h1><div class="sub">台灣普熙 技術服務部 · 廠內 Workshop ／ 廠外 Field Service · V3.5.2<span class="role-tag" id="roleTag" style="display:none">報工電腦</span></div></div>
+  <div><h1>報工系統<span class="h1en">Service Time Reporting</span></h1><div class="sub">台灣普熙 技術服務部 · 廠內 Workshop ／ 廠外 Field Service · V3.5.3<span class="role-tag" id="roleTag" style="display:none">報工電腦</span></div></div>
   <div class="right"><span class="sync-st" id="syncSt">尚未設定共用檔</span><button class="sync-btn" id="upBtn" style="display:none;background:#6A1B9A" onclick="uploadClick()">📤 上傳</button><button class="sync-btn" id="whoBtn" style="display:none;background:rgba(255,255,255,.15)" onclick="whoDlg()" title="切換身分"></button><button class="sync-btn" id="syncBtn" onclick="syncNow(true)">🔄 同步</button><button class="sync-btn" style="background:rgba(255,255,255,.15)" title="使用說明" onclick="showWizard('help')">❓</button></div>
 </div>
 <div class="tabs">
@@ -216,7 +216,7 @@ body.station .notstation{display:none!important}
   </div>
   <div class="panel" id="p-adm">
  <div class="card admcard">
-  <div class="card-hd"><h2>⚙ 設定</h2><span class="hint">程式版本 V3.5.2</span></div>
+  <div class="card-hd"><h2>⚙ 設定</h2><span class="hint">程式版本 V3.5.3</span></div>
   <div class="mtabs">
     <button class="mtab on" data-m="shared" onclick="mTab('shared')">人員／客戶／機種／站別</button>
     <button class="mtab" data-m="list" onclick="mTab('list')">清單</button>
@@ -1229,6 +1229,8 @@ async function applyShSet(interactive,force){
     const cst=Array.isArray(j.customers)?[...new Set(j.customers.map(c=>String(c&&c.name||'').trim()).filter(Boolean))]:[];
     if(cst.length&&JSON.stringify(cst)!==JSON.stringify(M().customers)) ch.customers=cst;
     const cm={};(Array.isArray(j.customers)?j.customers:[]).forEach(c=>{const n=String(c&&c.name||'').trim();if(n&&+c.min>0)cm[n]=+c.min});
+     // V3.5.3 客戶整併：別名（舊名稱）也對應到同一個單程分鐘數
+     (Array.isArray(j.customers)?j.customers:[]).forEach(c=>{if(!c||!(+c.min>0)||!Array.isArray(c.alias))return;c.alias.forEach(a=>{a=String(a||'').trim();if(a&&!(a in cm))cm[a]=+c.min})});
     if(Object.keys(cm).length&&JSON.stringify(cm)!==JSON.stringify(M().custMin||{})) ch.custMin=cm;
     const hol=[...new Set((Array.isArray(j.holidays)?j.holidays:[]).map(x=>String(typeof x==='string'?x:(x&&x.d)||'').slice(0,10)).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)))].sort(); // V3.5 國定假日（月報利用率用）
     if(JSON.stringify(hol)!==JSON.stringify(M().holidays||[])) ch.holidays=hol;

@@ -77,6 +77,7 @@ table.dt tr.tot td{font-weight:700;background:var(--grey4)}
 .kc{background:var(--grey4);border-radius:9px;padding:10px 12px;text-align:center}
 .kc .kv{font-size:24px;font-weight:800}
 .rtabs{display:flex;gap:4px;margin-left:12px}.rtab{border:none;background:none;padding:6px 12px;font-size:13px;font-weight:700;color:var(--grey2);cursor:pointer;border-bottom:2px solid transparent}.rtab.on{color:var(--blue);border-bottom-color:var(--blue)}
+.rscs{display:flex;gap:2px;margin-left:auto;background:#eef2f6;border-radius:8px;padding:2px}.rsc{border:none;background:none;padding:5px 12px;font-size:13px;font-weight:700;color:var(--grey2);cursor:pointer;border-radius:6px}.rsc.on{background:#fff;color:var(--blue);box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .rctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px;padding:10px 12px;background:var(--grey4);border-radius:9px}.rsep{width:1px;height:22px;background:var(--border);margin:0 4px}
 .rfam:hover{box-shadow:0 0 0 2px var(--blue2)}tr.rflash td{background:#FFF59D!important;transition:background .3s}
 .rab{display:flex;justify-content:center;gap:10px;font-size:15px;font-weight:800}.rdl{font-size:11px;font-weight:700;margin-top:3px}.rh3{font-size:13px;margin:16px 0 6px}
@@ -176,7 +177,7 @@ body.station .notstation{display:none!important}
 </head>
 <body>
 <div class="ph">
-  <div><h1>報工系統<span class="h1en">Service Time Reporting</span></h1><div class="sub">台灣普熙 技術服務部 · 廠內 Workshop ／ 廠外 Field Service · V3.5.3<span class="role-tag" id="roleTag" style="display:none">報工電腦</span></div></div>
+  <div><h1>報工系統<span class="h1en">Service Time Reporting</span></h1><div class="sub">台灣普熙 技術服務部 · 廠內 Workshop ／ 廠外 Field Service · V3.6.0<span class="role-tag" id="roleTag" style="display:none">報工電腦</span></div></div>
   <div class="right"><span class="sync-st" id="syncSt">尚未設定共用檔</span><button class="sync-btn" id="upBtn" style="display:none;background:#6A1B9A" onclick="uploadClick()">📤 上傳</button><button class="sync-btn" id="whoBtn" style="display:none;background:rgba(255,255,255,.15)" onclick="whoDlg()" title="切換身分"></button><button class="sync-btn" id="syncBtn" onclick="syncNow(true)">🔄 同步</button><button class="sync-btn" style="background:rgba(255,255,255,.15)" title="使用說明" onclick="showWizard('help')">❓</button></div>
 </div>
 <div class="tabs">
@@ -206,6 +207,7 @@ body.station .notstation{display:none!important}
   <div class="panel" id="p-rpt">
     <div class="card"><div class="card-hd"><h2>📊 月報</h2>
       <div class="rtabs"><button class="rtab on" data-r="d" onclick="rTab('d')">📅 期間明細</button><button class="rtab" data-r="c" onclick="rTab('c')">⚖ 區間比對</button><button class="rtab" data-r="t" onclick="rTab('t')">📈 趨勢</button></div>
+      <div class="rscs" title="V3.6.0 依共用設定的角色分組：Repair Shop 工程師＝廠內組；FS 工程師、主任＝廠外組"><button class="rsc" data-s="all" onclick="rScope('all')">全部</button><button class="rsc" data-s="ws" onclick="rScope('ws')">🔧 廠內組</button><button class="rsc" data-s="fs" onclick="rScope('fs')">🚐 廠外組</button></div>
     </div><div class="card-bd">
       <div id="rD"><div class="rctl"><button class="btn btn-o btn-s" onclick="rPreset('m')">本月</button><button class="btn btn-o btn-s" onclick="rPreset('pm')">上月</button><button class="btn btn-o btn-s" onclick="rPreset('q')">本季</button><button class="btn btn-o btn-s" onclick="rPreset('y')">今年</button>
         <input type="date" class="inp" id="rFrom" onchange="renderReport()">～<input type="date" class="inp" id="rTo" onchange="renderReport()"><span class="rsep"></span>
@@ -216,7 +218,7 @@ body.station .notstation{display:none!important}
   </div>
   <div class="panel" id="p-adm">
  <div class="card admcard">
-  <div class="card-hd"><h2>⚙ 設定</h2><span class="hint">程式版本 V3.5.3</span></div>
+  <div class="card-hd"><h2>⚙ 設定</h2><span class="hint">程式版本 V3.6.0</span></div>
   <div class="mtabs">
     <button class="mtab on" data-m="shared" onclick="mTab('shared')">人員／客戶／機種／站別</button>
     <button class="mtab" data-m="list" onclick="mTab('list')">清單</button>
@@ -852,27 +854,38 @@ function rGoLive(){let m='';for(const r of DB.records)if(!r.deleted&&r.date&&(!m
 function rWorkdays(from,to){const hs=rHolidays(),end=[to,today()].sort()[0],gl=rGoLive();if(!gl)return 0;if(gl>from)from=gl;let n=0;if(from>end)return 0;
   for(let d=dOf(from);ymd(d)<=end;d.setDate(d.getDate()+1)){const w=d.getDay();if(w&&w<6&&!hs.has(ymd(d)))n++}return n}
 function rDayH(){const s=(M().shifts||{})['全天'];const h=s?hoursOf({start:s[0],end:s[1]}):0;return h>0?h:8}
-function rStaff(){const ppl=M().people||[];return (M().staff||[]).filter(n=>{const p=ppl.find(x=>x.name===n);return !p||(p.roles||[]).some(r=>REP_STAFF_ROLES.includes(r))})}
-function rStats(from,to){
-  const raw=live().filter(r=>r.date>=from&&r.date<=to),recs=explode(raw),H=r=>HRS(r),sum=a=>a.reduce((t,r)=>t+H(r),0);
+function rStaff(sc){const ppl=M().people||[];return (M().staff||[]).filter(n=>{const p=ppl.find(x=>x.name===n);return !p||(p.roles||[]).some(r=>REP_STAFF_ROLES.includes(r))}).filter(n=>rInG(n,sc))}
+// V3.6.0 月報分組（Coos 12/7 決定）：依共用設定角色分組——只有 Repair Shop 工程師（rs，沒有 eng／chief）＝廠內組；FS 工程師、主任、沒有角色的＝廠外組。
+// 工時照人算在原本那一組；跨組支援另列：廠內組報在廠外頁的＝支援廠外，廠外組報 WS 工單維修的＝支援廠內。
+let RSCOPE=(()=>{try{const v=localStorage.getItem('svc_report_scope');return v==='ws'||v==='fs'?v:'all'}catch(e){return 'all'}})();
+const RSC_NAME={all:'全部',ws:'廠內組',fs:'廠外組'},RSC_SUP={ws:'支援廠外',fs:'支援廠內'};
+function rGrpOf(n){const r=personRoles(n);return r.includes('rs')&&!r.includes('eng')&&!r.includes('chief')?'ws':'fs'}
+function rInG(n,sc){sc=sc||'all';return sc==='all'||rGrpOf(n)===sc}
+const rIn=(r,sc)=>rInG(r.staff,sc===undefined?RSCOPE:sc);
+const rIsSup=r=>rGrpOf(r.staff)==='ws'?r.kind==='FS':code(r.type)==='WS';
+function rScope(s){RSCOPE=s;try{localStorage.setItem('svc_report_scope',s)}catch(e){}renderReport()}
+function rScopeBtns(){document.querySelectorAll('.rsc').forEach(b=>b.classList.toggle('on',b.dataset.s===RSCOPE))}
+const rScT=()=>RSCOPE==='all'?'':'（'+RSC_NAME[RSCOPE]+'）';
+function rStats(from,to,sc){sc=sc===undefined?RSCOPE:sc;
+  const raw=live().filter(r=>r.date>=from&&r.date<=to&&rIn(r,sc)),recs=explode(raw),H=r=>HRS(r),sum=a=>a.reduce((t,r)=>t+H(r),0);
   const ws=sum(recs.filter(r=>r.kind==='WS')),fsAll=sum(recs.filter(r=>r.kind==='FS')),trv=recs.filter(r=>r.kind==='FS').reduce((t,r)=>t+(+r.travel||0),0);
-  const total=ws+fsAll,staff=rStaff(),wd=rWorkdays(from,to),dayH=rDayH(),expOne=wd*dayH;
+  const total=ws+fsAll,staff=rStaff(sc),wd=rWorkdays(from,to),dayH=rDayH(),expOne=wd*dayH;
   const per={};staff.forEach(n=>per[n]={h:0,exp:expOne});recs.forEach(r=>{if(!per[r.staff])per[r.staff]={h:0,exp:staff.includes(r.staff)?expOne:0};per[r.staff].h+=H(r)});
   Object.values(per).forEach(o=>o.util=o.exp>0?o.h/o.exp*100:null);
   const hIn=staff.reduce((t,n)=>t+per[n].h,0),expAll=expOne*staff.length;
   const byType={};recs.forEach(r=>{const c=code(r.type)||'?';byType[c]=(byType[c]||0)+H(r)});
   const wos=new Set(recs.filter(r=>r.wo).map(r=>String(r.wo).toUpperCase())),woH=sum(recs.filter(r=>r.wo));
   return {from,to,total,ws,fsOn:fsAll-trv,trv,fsAll,wd,dayH,staffN:staff.length,util:expAll>0&&raw.length?hIn/expAll*100:null,trvPct:fsAll>0?trv/fsAll*100:null,
-    woN:wos.size,woAvg:wos.size?woH/wos.size:null,bad:raw.filter(checkRec).length,n:raw.length,per,byType};
+    woN:wos.size,woAvg:wos.size?woH/wos.size:null,bad:raw.filter(checkRec).length,n:raw.length,per,byType,sup:sum(recs.filter(rIsSup))};
 }
 function rTab(t){RTAB=t;document.querySelectorAll('.rtab').forEach(b=>b.classList.toggle('on',b.dataset.r===t));['d','c','t'].forEach(k=>document.getElementById('r'+k.toUpperCase()).style.display=k===t?'':'none');renderReport()}
 function rPreset(k,pre){pre=pre||'r';const t=today(),ym=t.slice(0,7),q=Math.floor((+t.slice(5,7)-1)/3),y=t.slice(0,4);let f,e;
   if(k==='m'){f=ym+'-01';e=monthEnd(ym)}else if(k==='pm'){const p=ymAdd(ym,-1);f=p+'-01';e=monthEnd(p)}
   else if(k==='q'){f=y+'-'+pad(q*3+1)+'-01';e=monthEnd(y+'-'+pad(q*3+3))}else if(k==='y'){f=y+'-01-01';e=y+'-12-31'}
   document.getElementById(pre+'From').value=f;document.getElementById(pre+'To').value=e;renderReport()}
-function periodRecs(){const f=document.getElementById('rFrom').value,e=document.getElementById('rTo').value;return live().filter(r=>r.date>=f&&r.date<=e)}
+function periodRecs(){const f=document.getElementById('rFrom').value,e=document.getElementById('rTo').value;return live().filter(r=>r.date>=f&&r.date<=e&&rIn(r))}
 function monthRecs(){return periodRecs()}
-function renderReport(){if(RTAB==='c')return rRenderCompare();if(RTAB==='t')return rRenderTrend();return renderDetail()}
+function renderReport(){rScopeBtns();if(RTAB==='c')return rRenderCompare();if(RTAB==='t')return rRenderTrend();return renderDetail()}
 
 /* ---------- ⚖ 區間比對 ---------- */
 function rCmpPreset(k){const t=today(),ym=t.slice(0,7),y=+t.slice(0,4),q=Math.floor((+t.slice(5,7)-1)/3);let a,b;
@@ -884,19 +897,21 @@ function rDelta(a,b,dec,suf,better){if(a==null||b==null)return '<div class="rdl"
   return `<div class="rdl" style="color:${good?'var(--green2)':bad?'var(--red)':'var(--grey2)'}">${up?'▲':dn?'▼':'▬'} ${d>0?'+':''}${d.toFixed(dec)}${suf}${better?'（'+(good?'變好':bad?'變差':'持平')+'）':''}</div>`}
 function rKpi(lbl,a,b,dec,suf,better){const f=v=>v==null?'—':v.toFixed(dec)+suf;
   return `<div class="kc"><div class="kl" style="margin-bottom:4px">${lbl}</div><div class="rab"><span style="color:var(--blue)">A ${f(a)}</span><span style="color:var(--orange)">B ${f(b)}</span></div>${rDelta(a,b,dec,suf,better)}</div>`}
-function rCmpKpis(A,B){return rKpi('總工時 h',A.total,B.total,1,'')+rKpi('廠內 h',A.ws,B.ws,1,'')+rKpi('廠外現場 h',A.fsOn,B.fsOn,1,'')+rKpi('交通 h',A.trv,B.trv,1,'')
+function rKpiSpec(){const S=[['總工時 h','total',1,''],['廠內 h','ws',1,''],['廠外現場 h','fsOn',1,''],['交通 h','trv',1,''],['工時利用率','util',1,'%','up'],['交通佔廠外','trvPct',1,'%','down'],['工單數','woN',0,''],['平均每工單 h','woAvg',1,'','down'],['待修正筆數','bad',0,'','down']],sp=['支援廠外 h','sup',1,''],sf=['支援廠內 h','sup',1,''];
+  if(RSCOPE==='ws')return [S[0],S[1],sp,S[4],S[6],S[7],S[8]];if(RSCOPE==='fs')return [S[0],S[2],S[3],sf,S[4],S[5],S[8]];return S}
+function rCmpKpis(A,B){if(RSCOPE!=='all')return rKpiSpec().map(([l,k,d,s,b])=>rKpi(l,A[k],B[k],d,s,b)).join('');return rKpi('總工時 h',A.total,B.total,1,'')+rKpi('廠內 h',A.ws,B.ws,1,'')+rKpi('廠外現場 h',A.fsOn,B.fsOn,1,'')+rKpi('交通 h',A.trv,B.trv,1,'')
   +rKpi('工時利用率',A.util,B.util,1,'%','up')+rKpi('交通佔廠外',A.trvPct,B.trvPct,1,'%','down')+rKpi('工單數',A.woN,B.woN,0,'')+rKpi('平均每工單 h',A.woAvg,B.woAvg,1,'','down')+rKpi('待修正筆數',A.bad,B.bad,0,'','down')}
 function rRenderCompare(){const box=document.getElementById('rC');
   if(isNarrow()){box.innerHTML='<div class="box">區間比對請用電腦開啟（內網報工電腦或辦公室電腦）。</div>';return}
   if(!document.getElementById('cAFrom')){box.innerHTML=`<div class="rctl"><span class="hint">快速比對</span><button class="btn btn-o btn-s" onclick="rCmpPreset('m')">本月 vs 上月</button><button class="btn btn-o btn-s" onclick="rCmpPreset('q')">本季 vs 上季</button>
     <span class="rsep"></span><b style="color:var(--blue)">A</b><input type="date" class="inp" id="cAFrom" onchange="rRenderCompare()">～<input type="date" class="inp" id="cATo" onchange="rRenderCompare()">
     <b style="color:var(--orange)">B</b><input type="date" class="inp" id="cBFrom" onchange="rRenderCompare()">～<input type="date" class="inp" id="cBTo" onchange="rRenderCompare()">
-    <button class="btn btn-b btn-s" onclick="rPrintCmp()">🖨 月會版列印</button></div><div id="rCBody"></div>`;rCmpPreset('m');return}
+    <button class="btn btn-b btn-s" onclick="rPrintCmp()">🖨 月會版列印</button><button class="btn btn-o btn-s" onclick="rPrintBoth('c')">🖨 廠內＋廠外 各一頁</button></div><div id="rCBody"></div>`;rCmpPreset('m');return}
   const g=id=>document.getElementById(id).value,aF=g('cAFrom'),aT=g('cATo'),bF=g('cBFrom'),bT=g('cBTo'),out=document.getElementById('rCBody');
   if(!aF||!aT||!bF||!bT||aF>aT||bF>bT){out.innerHTML='<div class="box y">請選好 A、B 兩段日期（開始不能晚於結束）。</div>';return}
   const A=rStats(aF,aT),B=rStats(bF,bT);
-  let h=`<div class="hint" style="margin:4px 0 8px">A ${aF}～${aT}（${A.wd} 工作天）　B ${bF}～${bT}（${B.wd} 工作天）　每日 ${fmt1(A.dayH)} h × ${A.staffN} 人。▲▼＝A 相對 B；利用率從開始使用報工（${rGoLive()||'—'}）起算、算到今天為止，不扣請假。</div><div class="kpig">${rCmpKpis(A,B)}</div>`;
-  const ppl=[...new Set([...rStaff(),...Object.keys(A.per),...Object.keys(B.per)])];const u=v=>v==null?'—':fmt1(v)+'%';
+  let h=`<div class="hint" style="margin:4px 0 8px">${RSCOPE==='all'?'':'<b>'+RSC_NAME[RSCOPE]+'</b>（'+esc(rStaff(RSCOPE).join('、'))+'）　'}A ${aF}～${aT}（${A.wd} 工作天）　B ${bF}～${bT}（${B.wd} 工作天）　每日 ${fmt1(A.dayH)} h × ${A.staffN} 人。▲▼＝A 相對 B；利用率從開始使用報工（${rGoLive()||'—'}）起算、算到今天為止，不扣請假。</div><div class="kpig">${rCmpKpis(A,B)}</div>`;
+  const ppl=[...new Set([...rStaff(RSCOPE),...Object.keys(A.per),...Object.keys(B.per)])];const u=v=>v==null?'—':fmt1(v)+'%';
   h+=`<h3 class="rh3">人員別</h3><div class="tw"><table class="dt"><tr><th>人員</th><th class="n">A 工時</th><th class="n">B 工時</th><th class="n">差異</th><th class="n">A 利用率</th><th class="n">B 利用率</th><th class="n">差異</th></tr>${ppl.map(p=>{const a=A.per[p]||{h:0},b=B.per[p]||{h:0};
     return `<tr><td>${esc(p)}</td><td class="n">${fmt1(a.h)}</td><td class="n">${fmt1(b.h)}</td><td class="n">${rDiff(a.h-b.h,1,'')}</td><td class="n">${u(a.util)}</td><td class="n">${u(b.util)}</td><td class="n">${a.util!=null&&b.util!=null?rDiff(a.util-b.util,1,'%',1):'—'}</td></tr>`}).join('')}</table></div>`;
   const tys=[...new Set([...M().types.map(code),...Object.keys(A.byType),...Object.keys(B.byType)])];
@@ -912,20 +927,20 @@ function rTrendAdd(d){const L=RTX.months;if(d<0){if(L.length>=12){toast('最多 
 function rTrendData(){return RTX.months.map(m=>({m,s:rStats(m+'-01',monthEnd(m))}))}
 function rRenderTrend(){const box=document.getElementById('rT');
   if(isNarrow()){box.innerHTML='<div class="box">趨勢請用電腦開啟（內網報工電腦或辦公室電腦）。</div>';return}
-  if(!RTX.months)RTX.months=rDefMonths();const D=rTrendData(),ppl=[...new Set([...rStaff(),...D.flatMap(x=>Object.keys(x.s.per).filter(p=>x.s.per[p].h>0))])];
+  if(!RTX.months)RTX.months=rDefMonths();const D=rTrendData(),ppl=[...new Set([...rStaff(RSCOPE),...D.flatMap(x=>Object.keys(x.s.per).filter(p=>x.s.per[p].h>0))])];
   const tys=[...new Set([...M().types.map(code),...D.flatMap(x=>Object.keys(x.s.byType))])].filter(c=>D.some(x=>x.s.byType[c]));
   const ml=m=>+m.slice(5)+'月';
   box.innerHTML=`<div class="rctl"><span class="hint">月份：${RTX.months[0]}～${RTX.months[RTX.months.length-1]}（${RTX.months.length} 個月）</span>
     <button class="btn btn-o btn-s" onclick="rTrendAdd(-1)">＋ 往前加一個月</button><button class="btn btn-o btn-s" onclick="rTrendAdd(1)">－ 去掉最早一個月</button>
-    <button class="btn btn-o btn-s" onclick="RTX.months=null;rRenderTrend()">回到最近 6 個月</button><span class="rsep"></span><button class="btn btn-b btn-s" onclick="rPrintTrend()">🖨 月會版列印</button></div>
+    <button class="btn btn-o btn-s" onclick="RTX.months=null;rRenderTrend()">回到最近 6 個月</button><span class="rsep"></span><button class="btn btn-b btn-s" onclick="rPrintTrend()">🖨 月會版列印</button><button class="btn btn-o btn-s" onclick="rPrintBoth('t')">🖨 廠內＋廠外 各一頁</button></div>${RSCOPE==='all'?'':`<div class="hint" style="margin:0 0 6px"><b>${RSC_NAME[RSCOPE]}</b>（${esc(rStaff(RSCOPE).join('、'))}）；「廠內／廠外現場／交通」是這組人報在哪一頁，${RSC_SUP[RSCOPE]}另列在數字表。</div>`}
    <div class="rchart"><div class="rch-hd"><b>① 每月工時與利用率</b><button class="btn btn-o btn-s" onclick="rPng('rcv1','每月工時與利用率')">⬇ PNG</button></div><canvas id="rcv1"></canvas></div>
    <div class="rchart"><div class="rch-hd"><b>② 每人每月工時</b><span><span class="hint">橫軸</span>
      <button class="btn btn-s ${RTX.axis==='person'?'btn-b':'btn-o'}" onclick="RTX.axis='person';rRenderTrend()">依人員</button><button class="btn btn-s ${RTX.axis==='month'?'btn-b':'btn-o'}" onclick="RTX.axis='month';rRenderTrend()">依月份</button>
      <button class="btn btn-o btn-s" onclick="rPng('rcv2','每人每月工時')">⬇ PNG</button></span></div><canvas id="rcv2"></canvas></div>
    <div class="rchart"><div class="rch-hd"><b>③ 工作類型佔比</b><button class="btn btn-o btn-s" onclick="rPng('rcv3','工作類型佔比')">⬇ PNG</button></div><canvas id="rcv3"></canvas></div>
-   <h3 class="rh3">數字表</h3><div class="tw"><table class="dt"><tr><th>月份</th><th class="n">工作天</th><th class="n">總工時</th><th class="n">廠內</th><th class="n">廠外現場</th><th class="n">交通</th><th class="n">利用率</th><th class="n">交通佔廠外</th><th class="n">工單數</th><th class="n">平均每工單 h</th><th class="n">待修正</th></tr>
-   ${D.map(({m,s})=>`<tr><td>${m}</td><td class="n">${s.wd}</td><td class="n"><b>${fmt1(s.total)}</b></td><td class="n">${fmt1(s.ws)}</td><td class="n">${fmt1(s.fsOn)}</td><td class="n">${fmt1(s.trv)}</td><td class="n">${s.util==null?'—':fmt1(s.util)+'%'}</td><td class="n">${s.trvPct==null?'—':fmt1(s.trvPct)+'%'}</td><td class="n">${s.woN}</td><td class="n">${s.woAvg==null?'—':fmt1(s.woAvg)}</td><td class="n">${s.bad}</td></tr>`).join('')}</table></div>
-   <div class="hint" style="margin-top:4px">利用率＝人員名單的報工時數 ÷（工作天 × 每日 ${fmt1(rDayH())} h × ${rStaff().length} 人）；工作天扣週六日與共用設定的國定假日，從開始使用報工（${rGoLive()||'—'}）起算，本月只算到今天；不扣請假。</div>`;
+   <h3 class="rh3">數字表</h3><div class="tw"><table class="dt"><tr><th>月份</th><th class="n">工作天</th><th class="n">總工時</th><th class="n">廠內</th><th class="n">廠外現場</th><th class="n">交通</th><th class="n">利用率</th><th class="n">交通佔廠外</th><th class="n">工單數</th><th class="n">平均每工單 h</th><th class="n">待修正</th>${RSCOPE==='all'?'':`<th class="n">${RSC_SUP[RSCOPE]} h</th>`}</tr>
+   ${D.map(({m,s})=>`<tr><td>${m}</td><td class="n">${s.wd}</td><td class="n"><b>${fmt1(s.total)}</b></td><td class="n">${fmt1(s.ws)}</td><td class="n">${fmt1(s.fsOn)}</td><td class="n">${fmt1(s.trv)}</td><td class="n">${s.util==null?'—':fmt1(s.util)+'%'}</td><td class="n">${s.trvPct==null?'—':fmt1(s.trvPct)+'%'}</td><td class="n">${s.woN}</td><td class="n">${s.woAvg==null?'—':fmt1(s.woAvg)}</td><td class="n">${s.bad}</td>${RSCOPE==='all'?'':`<td class="n">${fmt1(s.sup)}</td>`}</tr>`).join('')}</table></div>
+   <div class="hint" style="margin-top:4px">利用率＝人員名單的報工時數 ÷（工作天 × 每日 ${fmt1(rDayH())} h × ${rStaff(RSCOPE).length} 人）；工作天扣週六日與共用設定的國定假日，從開始使用報工（${rGoLive()||'—'}）起算，本月只算到今天；不扣請假。</div>`;
   const labels=RTX.months.map(ml);
   rDraw('rcv1',{labels,stack:true,series:[{n:'廠內',c:RCOL.ws,v:D.map(x=>x.s.ws)},{n:'廠外現場',c:RCOL.fsOn,v:D.map(x=>x.s.fsOn)},{n:'交通',c:RCOL.trv,v:D.map(x=>x.s.trv)}],
     line:{n:'利用率 %',c:RCOL.util,v:D.map(x=>x.s.util)},yl:'小時'});
@@ -959,17 +974,21 @@ function rPrintWin(title,body){const w=window.open('','_blank');if(!w){toast('�
   w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 landscape;margin:10mm}body{font-family:"Microsoft JhengHei",sans-serif;font-size:12px;margin:0}h2{margin:0 0 4px}
    .k{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0}.k div{border:1px solid #ccc;border-radius:6px;padding:5px;text-align:center}.k b{display:block;font-size:15px}
    table{border-collapse:collapse;width:100%;margin-top:6px}td,th{border:1px solid #bbb;padding:3px 6px;text-align:right}th:first-child,td:first-child{text-align:left}img{max-width:100%;max-height:78mm;display:block;margin:0 auto}.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hint{color:#666;font-size:10.5px}</style>${body}<script>setTimeout(()=>print(),300)<\/script>`);w.document.close()}
-function rPrintCmp(){const x=RTX.cmp;if(!x)return;const {A,B}=x,f=(v,d,s)=>v==null?'—':v.toFixed(d)+(s||''),k=(l,a,b,d,s)=>`<div>${l}<b>A ${f(a,d,s)}／B ${f(b,d,s)}</b>${a!=null&&b!=null?((a-b>0?'+':'')+(a-b).toFixed(d)+(s||'')):''}</div>`;
-  const ppl=[...new Set([...rStaff(),...Object.keys(A.per),...Object.keys(B.per)])];
-  rPrintWin('報工 區間比對',`<h2>報工 區間比對</h2><div>A ${A.from}～${A.to}（${A.wd} 工作天）　B ${B.from}～${B.to}（${B.wd} 工作天）</div>
-   <div class="k">${k('總工時 h',A.total,B.total,1)}${k('廠內 h',A.ws,B.ws,1)}${k('廠外現場 h',A.fsOn,B.fsOn,1)}${k('交通 h',A.trv,B.trv,1)}${k('工時利用率',A.util,B.util,1,'%')}${k('交通佔廠外',A.trvPct,B.trvPct,1,'%')}${k('工單數',A.woN,B.woN,0)}${k('平均每工單 h',A.woAvg,B.woAvg,1)}${k('待修正筆數',A.bad,B.bad,0)}</div>
+function rPrintCmp(){const b=rCmpBody();if(b)rPrintWin('報工 區間比對'+rScT(),b)}
+function rCmpBody(){const x=RTX.cmp;if(!x)return '';const {A,B}=x,f=(v,d,s)=>v==null?'—':v.toFixed(d)+(s||''),k=(l,a,b,d,s)=>`<div>${l}<b>A ${f(a,d,s)}／B ${f(b,d,s)}</b>${a!=null&&b!=null?((a-b>0?'+':'')+(a-b).toFixed(d)+(s||'')):''}</div>`;
+  const ppl=[...new Set([...rStaff(RSCOPE),...Object.keys(A.per),...Object.keys(B.per)])];
+  return (`<h2>報工 區間比對${rScT()}</h2><div>A ${A.from}～${A.to}（${A.wd} 工作天）　B ${B.from}～${B.to}（${B.wd} 工作天）</div>
+   <div class="k">${RSCOPE!=='all'?rKpiSpec().map(([l,kk,d,s])=>k(l,A[kk],B[kk],d,s)).join(''):k('總工時 h',A.total,B.total,1)+k('廠內 h',A.ws,B.ws,1)+k('廠外現場 h',A.fsOn,B.fsOn,1)+k('交通 h',A.trv,B.trv,1)+k('工時利用率',A.util,B.util,1,'%')+k('交通佔廠外',A.trvPct,B.trvPct,1,'%')+k('工單數',A.woN,B.woN,0)+k('平均每工單 h',A.woAvg,B.woAvg,1)+k('待修正筆數',A.bad,B.bad,0)}</div>
    <table><tr><th>人員</th><th>A 工時</th><th>B 工時</th><th>差異</th><th>A 利用率</th><th>B 利用率</th></tr>${ppl.map(p=>{const a=A.per[p]||{h:0},b=B.per[p]||{h:0};return `<tr><td>${esc(p)}</td><td>${fmt1(a.h)}</td><td>${fmt1(b.h)}</td><td>${(a.h-b.h>0?'+':'')+fmt1(a.h-b.h)}</td><td>${a.util==null?'—':fmt1(a.util)+'%'}</td><td>${b.util==null?'—':fmt1(b.util)+'%'}</td></tr>`}).join('')}</table>
    <p class="hint">利用率＝報工時數 ÷ 應出勤時數（工作天 × 每日 ${fmt1(A.dayH)} h × ${A.staffN} 人，扣週六日與國定假日，不扣請假）。列印時間 ${new Date().toLocaleString()}</p>`)}
-function rPrintTrend(){const im=id=>{const c=document.getElementById(id);return c?`<img src="${c.toDataURL('image/png')}">`:''};const D=rTrendData();
-  rPrintWin('報工 趨勢',`<h2>報工 趨勢 ${RTX.months[0]}～${RTX.months[RTX.months.length-1]}</h2>${im('rcv1')}<div class="g">${im('rcv2')}${im('rcv3')}</div>
+function rPrintTrend(){rPrintWin('報工 趨勢'+rScT(),rTrendBody())}
+function rTrendBody(){const im=id=>{const c=document.getElementById(id);return c?`<img src="${c.toDataURL('image/png')}">`:''};const D=rTrendData();
+  return (`<h2>報工 趨勢${rScT()} ${RTX.months[0]}～${RTX.months[RTX.months.length-1]}</h2>${im('rcv1')}<div class="g">${im('rcv2')}${im('rcv3')}</div>
    <table><tr><th>月份</th><th>總工時</th><th>廠內</th><th>廠外現場</th><th>交通</th><th>利用率</th><th>交通佔廠外</th><th>工單數</th><th>平均每工單 h</th></tr>${D.map(({m,s})=>`<tr><td>${m}</td><td>${fmt1(s.total)}</td><td>${fmt1(s.ws)}</td><td>${fmt1(s.fsOn)}</td><td>${fmt1(s.trv)}</td><td>${s.util==null?'—':fmt1(s.util)+'%'}</td><td>${s.trvPct==null?'—':fmt1(s.trvPct)+'%'}</td><td>${s.woN}</td><td>${s.woAvg==null?'—':fmt1(s.woAvg)}</td></tr>`).join('')}</table>
    <p class="hint">利用率＝報工時數 ÷ 應出勤時數（扣週六日與國定假日，不扣請假）。列印時間 ${new Date().toLocaleString()}</p>`)}
 
+function rPrintBoth(t){const keep=RSCOPE,parts=[];['ws','fs'].forEach(s=>{RSCOPE=s;renderReport();parts.push(t==='c'?rCmpBody():rTrendBody())});RSCOPE=keep;renderReport();
+  rPrintWin('報工 '+(t==='c'?'區間比對':'趨勢')+' 廠內＋廠外',parts.join('<div style="page-break-after:always"></div>'))}
 function rGoFam(f){const tr=[...document.querySelectorAll('#rBody tr[data-fam]')].find(x=>x.dataset.fam===f);if(!tr)return;
   tr.scrollIntoView({behavior:'smooth',block:'center'});tr.classList.add('rflash');setTimeout(()=>tr.classList.remove('rflash'),1800)}
 function renderDetail(){
@@ -985,8 +1004,14 @@ function renderDetail(){
     <div class="kc"><div class="kv co">${fmt1(travel)}</div><div class="kl">其中交通 h</div></div>
     <div class="kc"><div class="kv">${raw.length}</div><div class="kl">報工筆數</div></div>
     <div class="kc"><div class="kv ${bad.length?'cr':''}">${bad.length}</div><div class="kl">待修正</div></div></div>`;
+  const SC=RSCOPE,showWs=SC!=='fs',showFs=SC!=='ws',XL=SC==='ws'?'支援廠外':'廠外'; // V3.6.0 廠內組畫面：廠外＝支援廠外（Coos 12/7 選 A）
+  if(SC!=='all'){const S0=rStats(document.getElementById('rFrom').value,document.getElementById('rTo').value,SC),nm=rStaff(SC);
+    if(SC==='ws')h=h.replace('<div class="kl">廠外工時 h</div>','<div class="kl">支援廠外 h（含交通）</div>');
+    h=`<div class="box" style="margin:0 0 8px"><b>${RSC_NAME[SC]}</b>：${esc(nm.join('、'))||'（共用設定沒有這組人員）'}（${nm.length} 人）。工時照人算；${RSC_SUP[SC]}＝${SC==='ws'?'這組人報在廠外頁的工時':'這組人報 WS 工單維修的工時'}。</div>`+h.replace('</div></div>`','')
+     +`<div class="kpig" style="margin-top:-4px"><div class="kc"><div class="kv cb">${S0.util==null?'—':fmt1(S0.util)+'%'}</div><div class="kl">工時利用率（${S0.wd} 天 × ${fmt1(S0.dayH)} h × ${S0.staffN} 人）</div></div>
+       ${SC==='fs'?`<div class="kc"><div class="kv co">${fmt1(S0.sup)}</div><div class="kl">${RSC_SUP[SC]} h</div></div>`:''}${SC==='ws'?`<div class="kc"><div class="kv">${S0.woN}</div><div class="kl">工單數</div></div><div class="kc"><div class="kv">${S0.woAvg==null?'—':fmt1(S0.woAvg)}</div><div class="kl">平均每工單 h</div></div>`:`<div class="kc"><div class="kv">${S0.trvPct==null?'—':fmt1(S0.trvPct)+'%'}</div><div class="kl">交通佔廠外</div></div>`}</div>`}
   // V3.5.1 機種別大圖示（依工時排序；佔比＝佔總工時；點卡片跳到 ③ 機種實績）
-  {const wm={};explode(live()).filter(r=>r.wo&&(r.model||r.modelNo)).sort((x,y)=>x.updatedAt-y.updatedAt).forEach(r=>{wm[r.wo]={model:r.model||(wm[r.wo]||{}).model||''}});
+  if(showWs){const wm={};explode(live()).filter(r=>r.wo&&(r.model||r.modelNo)).sort((x,y)=>x.updatedAt-y.updatedAt).forEach(r=>{wm[r.wo]={model:r.model||(wm[r.wo]||{}).model||''}});
    const fam=r=>r.model||(wm[r.wo]||{}).model||'',g={};recs.forEach(r=>{const f=fam(r);if(f)(g[f]=g[f]||[]).push(r)});
    const tot=sum(recs),rows=Object.entries(g).map(([f,rs])=>{const w=new Set(rs.filter(r=>r.wo).map(r=>r.wo)).size,t=sum(rs),tw=sum(rs.filter(r=>r.wo));
      return {f,t,ws:sum(rs.filter(r=>r.kind==='WS')),fs:sum(rs.filter(r=>r.kind==='FS')),w,avg:w?tw/w:null,pc:tot?t/tot*100:0}}).sort((a,b)=>b.t-a.t);
@@ -995,11 +1020,11 @@ function renderDetail(){
      <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px">${esc(x.f)}</b><span class="kl">${fmt1(x.pc)}%</span></div>
      <div class="kv" style="color:${c}">${fmt1(x.t)}<span style="font-size:13px;font-weight:600"> h</span></div>
      <div style="height:6px;background:#dde3ea;border-radius:3px;margin:4px 0 6px"><div style="height:6px;width:${Math.min(100,x.pc).toFixed(1)}%;background:${c};border-radius:3px"></div></div>
-     <div class="kl">廠內 <b>${fmt1(x.ws)}</b> h · 廠外 <b>${fmt1(x.fs)}</b> h</div><div class="kl">工單 <b>${x.w}</b> 張 · 平均每工單 <b>${x.avg==null?'—':fmt1(x.avg)}</b> h</div></div>`}).join('')}</div>`}
+     <div class="kl">廠內 <b>${fmt1(x.ws)}</b> h · ${XL} <b>${fmt1(x.fs)}</b> h</div><div class="kl">工單 <b>${x.w}</b> 張 · 平均每工單 <b>${x.avg==null?'—':fmt1(x.avg)}</b> h</div></div>`}).join('')}</div>`}
   // 人員 × 類型
   h+=`<h3 style="font-size:13px;margin:6px 0">① 人員 × 工作類型（小時）</h3><div class="tw"><table class="dt"><tr><th>人員</th>${codes.map(c=>`<th class="n">${esc(c)}</th>`).join('')}<th class="n">合計</th></tr>`;
   const colT=codes.map(()=>0);
-  const people=[...new Set([...M().staff,...recs.map(r=>r.staff)])];
+  const people=[...new Set([...M().staff.filter(n=>rInG(n,SC)),...recs.map(r=>r.staff)])];
   people.forEach(p=>{const mine=recs.filter(r=>r.staff===p);let t=0;
     const cells=codes.map((c,i)=>{const v=sum(mine.filter(r=>code(r.type)===c));colT[i]+=v;t+=v;return `<td class="n">${v?fmt1(v):'-'}</td>`}).join('');
     h+=`<tr><td>${esc(p)}</td>${cells}<td class="n"><b>${t?fmt1(t):'-'}</b></td></tr>`});
@@ -1010,7 +1035,7 @@ function renderDetail(){
   const mOf=r=>r.model||(woM[r.wo]||{}).model||'', mnOf=r=>r.modelNo||(woM[r.wo]||{}).modelNo||'';
   const wos={};recs.filter(r=>r.wo).forEach(r=>{(wos[r.wo]=wos[r.wo]||[]).push(r)});
   const st=M().stations, nf=v=>v?fmt1(v):'-';
-  h+=`<h3 style="font-size:13px;margin:16px 0 6px">② 工單工時（本期間有報工的工單，依總工時排序）</h3><div class="tw"><table class="dt"><tr><th>工單號</th><th>機種</th><th>型號</th>${st.map(s=>`<th class="n">${esc(s)}</th>`).join('')}<th class="n">廠內其他</th><th class="n">廠外</th><th class="n">合計</th><th>人員</th></tr>`;
+  if(showWs){h+=`<h3 style="font-size:13px;margin:16px 0 6px">② 工單工時（本期間有報工的工單，依總工時排序）</h3><div class="tw"><table class="dt"><tr><th>工單號</th><th>機種</th><th>型號</th>${st.map(s=>`<th class="n">${esc(s)}</th>`).join('')}<th class="n">廠內其他</th><th class="n">${XL}</th><th class="n">合計</th><th>人員</th></tr>`;
   const woRows=Object.entries(wos).map(([w,rs])=>({w,rs,t:sum(rs)})).sort((a,b)=>b.t-a.t);
   if(!woRows.length) h+=`<tr><td colspan="${st.length+7}" class="empty">本期間沒有填工單號的紀錄</td></tr>`;
   woRows.forEach(({w,rs,t})=>{const wsr=rs.filter(r=>r.kind==='WS'),m=woM[w]||{};
@@ -1025,16 +1050,16 @@ function renderDetail(){
     return `<tr class="${cls}"${fk?` data-fam="${esc(fk)}"`:''}><td style="${indent?'padding-left:26px':''}">${label}</td><td class="n">${nW||'-'}</td><td class="n">${rs.length}</td>
       ${st.map(s=>`<td class="n">${nf(sum(wsr.filter(r=>r.station===s)))}</td>`).join('')}<td class="n">${nf(sum(wsr.filter(r=>!st.includes(r.station))))}</td>
       <td class="n">${nf(sum(rs.filter(r=>r.kind==='FS')))}</td><td class="n"><b>${fmt1(t)}</b></td><td class="n">${nW?fmt1(tw/nW):'-'}</td></tr>`};
-  h+=`<h3 style="font-size:13px;margin:16px 0 6px">③ 機種實績（本期間，機種小計 → 各型號）</h3><div class="tw"><table class="dt"><tr><th>機種／型號</th><th class="n">工單數</th><th class="n">筆數</th>${st.map(s=>`<th class="n">${esc(s)}</th>`).join('')}<th class="n">廠內其他</th><th class="n">廠外</th><th class="n">合計 h</th><th class="n">平均每工單 h</th></tr>`;
+  h+=`<h3 style="font-size:13px;margin:16px 0 6px">③ 機種實績（本期間，機種小計 → 各型號）</h3><div class="tw"><table class="dt"><tr><th>機種／型號</th><th class="n">工單數</th><th class="n">筆數</th>${st.map(s=>`<th class="n">${esc(s)}</th>`).join('')}<th class="n">廠內其他</th><th class="n">${XL}</th><th class="n">合計 h</th><th class="n">平均每工單 h</th></tr>`;
   const mKeys=Object.keys(grp).sort((a,b)=>{const ia=M().models.indexOf(a),ib=M().models.indexOf(b);return (ia<0?999:ia)-(ib<0?999:ib)||a.localeCompare(b)});
   if(!mKeys.length) h+=`<tr><td colspan="${st.length+7}" class="empty">本期間沒有填機種或型號的紀錄</td></tr>`;
   mKeys.forEach(m=>{const all=Object.values(grp[m]).flat();h+=mRow('<b>'+esc(m)+'</b>',all,'tot',false,m);
     Object.keys(grp[m]).sort().forEach(n=>h+=mRow(esc(n),grp[m][n],'',true))});
-  h+=`</table></div><div class="hint" style="margin-top:4px">平均每工單 h = 有填工單號的工時 ÷ 工單數。工單只要有一筆填了機種、型號，同工單的其他筆會自動歸到同一機種。沒填工單也沒填機種的紀錄（例如 5S、教育訓練）不列入本表。</div>`;
+  h+=`</table></div><div class="hint" style="margin-top:4px">平均每工單 h = 有填工單號的工時 ÷ 工單數。工單只要有一筆填了機種、型號，同工單的其他筆會自動歸到同一機種。沒填工單也沒填機種的紀錄（例如 5S、教育訓練）不列入本表。</div>`;}
   // 客戶（含服務項目拆分）
   const SV=M().services, fsc=recs.filter(r=>code(r.type)==='FS');
   const cs={};fs.forEach(r=>{const k=r.cust||(NO_CUST_SVC.includes(r.svc)?`（${r.svc}）`:'(未填)');(cs[k]=cs[k]||[]).push(r)});
-  h+=`<h3 style="font-size:13px;margin:16px 0 6px">④ 廠外客戶別</h3><div class="tw"><table class="dt"><tr><th>客戶</th><th class="n">人次</th>${SV.map(v=>`<th class="n">${esc(v)} h</th>`).join('')}<th class="n">其他 h</th><th class="n">現場 h</th><th class="n">交通 h</th><th class="n">合計 h</th><th class="n">平均每人次 h</th></tr>`;
+  if(showFs){h+=`<h3 style="font-size:13px;margin:16px 0 6px">④ 廠外客戶別</h3><div class="tw"><table class="dt"><tr><th>客戶</th><th class="n">人次</th>${SV.map(v=>`<th class="n">${esc(v)} h</th>`).join('')}<th class="n">其他 h</th><th class="n">現場 h</th><th class="n">交通 h</th><th class="n">合計 h</th><th class="n">平均每人次 h</th></tr>`;
   const cRows=Object.entries(cs).map(([c,rs])=>{const t=sum(rs),tr=rs.reduce((a,r)=>a+(+r.travel||0),0);return {c,rs,n:new Set(rs.map(r=>r.id)).size,t,tr}}).sort((a,b)=>b.t-a.t);
   if(!cRows.length) h+=`<tr><td colspan="${SV.length+8}" class="empty">本期間沒有廠外紀錄</td></tr>`;
   cRows.forEach(x=>h+=`<tr><td>${esc(x.c)}</td><td class="n">${x.n}</td>${SV.map(v=>`<td class="n">${nf(sum(x.rs.filter(r=>r.svc===v)))}</td>`).join('')}<td class="n">${nf(sum(x.rs.filter(r=>!SV.includes(r.svc))))}</td>
@@ -1049,7 +1074,7 @@ function renderDetail(){
   if(!sKeys.length) h+=`<tr><td colspan="7" class="empty">本期間沒有客戶現場服務紀錄</td></tr>`;
   sKeys.forEach(v=>{h+=sRow('<b>'+esc(v)+'</b>',Object.values(sg[v]).flat(),'tot',false);
     Object.keys(sg[v]).sort().forEach(m=>h+=sRow(esc(m),sg[v][m],'',true))});
-  h+=`</table></div><div class="hint" style="margin-top:4px">人次 = 報工筆數；兩人同行做同一件工作會算 2 人次。一次做多台時，每台各算 1 人次，工時用各台自己填的工時，交通依工時比例分攤。</div>`;
+  h+=`</table></div><div class="hint" style="margin-top:4px">人次 = 報工筆數；兩人同行做同一件工作會算 2 人次。一次做多台時，每台各算 1 人次，工時用各台自己填的工時，交通依工時比例分攤。</div>`;}
   {const t=today(),fsLo=[addDays(t,-45),(M().fsPlan||{}).since||t].sort()[1],woLo=[addDays(t,-90),(M().woIdx||{}).since||t].sort()[1],wm=woMap(),rl=((M().rsPlan||{}).list)||[],hasFs=fsList().length>0,hasWo=Object.keys(wm).length>0;
     const nf=monthRecs().flatMap(r=>{const o=[];
       if(hasFs&&r.fsn&&r.date>=fsLo&&!fsFind(r.fsn))o.push({r,n:r.fsn,k:'訊息單'});
@@ -1066,7 +1091,7 @@ function exportCSV(scope){
   const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const lines=[cols.join(',')].concat(rs.map(r=>{const h=Math.round(HRS(r)*100)/100,t=+r.travel||0;
     return [r.kind==='WS'?'廠內':'廠外',r.date,r.staff,code(r.type),r.type,r.shift,r.start,r.end,h,r.kind==='FS'?t:'',r.kind==='FS'?Math.round((h-t)*100)/100:'',r.wo,r.model,r.modelNo,r._qty||'',r.station,r.cust,r.svc,r.fsn||'',r.note,checkRec(DB.records.find(x=>x.id===r.id)||r)||'OK'].map(q).join(',')}));
-  download('﻿'+lines.join('\r\n'),`報工_${scope==='month'?document.getElementById('rFrom').value+'~'+document.getElementById('rTo').value:'全部'}.csv`,'text/csv;charset=utf-8');
+  download('﻿'+lines.join('\r\n'),`報工_${scope==='month'?(RSCOPE==='all'?'':RSC_NAME[RSCOPE]+'_')+document.getElementById('rFrom').value+'~'+document.getElementById('rTo').value:'全部'}.csv`,'text/csv;charset=utf-8');
 }
 function download(text,name,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 

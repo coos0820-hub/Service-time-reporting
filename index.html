@@ -175,7 +175,7 @@ body.station .notstation{display:none!important}
 </head>
 <body>
 <div class="ph">
-  <div><h1>報工系統<span class="h1en">Service Time Reporting</span></h1><div class="sub">台灣普熙 技術服務部 · 廠內 Workshop ／ 廠外 Field Service · V3.6.2<span class="role-tag" id="roleTag" style="display:none">報工電腦</span></div></div>
+  <div><h1>報工系統<span class="h1en">Service Time Reporting</span></h1><div class="sub">台灣普熙 技術服務部 · 廠內 Workshop ／ 廠外 Field Service · V3.6.3<span class="role-tag" id="roleTag" style="display:none">報工電腦</span></div></div>
   <div class="right"><span class="sync-st" id="syncSt">尚未設定共用檔</span><button class="sync-btn" id="whoBtn" style="display:none;background:rgba(255,255,255,.15)" onclick="whoDlg()" title="切換身分"></button><button class="sync-btn" id="syncBtn" onclick="syncNow(true)">🔄 同步</button><button class="sync-btn" style="background:rgba(255,255,255,.15)" title="使用說明" onclick="showWizard('help')">❓</button></div>
 </div>
 <div class="tabs">
@@ -216,7 +216,7 @@ body.station .notstation{display:none!important}
   </div>
   <div class="panel" id="p-adm">
  <div class="card admcard">
-  <div class="card-hd"><h2>⚙ 設定</h2><span class="hint">程式版本 V3.6.2</span></div>
+  <div class="card-hd"><h2>⚙ 設定</h2><span class="hint">程式版本 V3.6.3</span></div>
   <div class="mtabs">
     <button class="mtab on" data-m="shared" onclick="mTab('shared')">人員／客戶／機種／站別</button>
     <button class="mtab" data-m="list" onclick="mTab('list')">清單</button>
@@ -1047,10 +1047,10 @@ function renderDetail(){
   // V3.6.2 ⑧ 漏報檢查：訊息單已施工（排程／施工梯次／完工報告日）但沒有報工（Coos 12/9）
   if(fsList().length){const t=today(),f0=document.getElementById('rFrom').value,e0=document.getElementById('rTo').value,
       lo=[f0,addDays(t,-45),(M().fsPlan||{}).since||t].sort()[2],hi=[e0,t].sort()[0];
-    const done=new Set(live().filter(r=>r.fsn).map(r=>r.fsn+'|'+r.date+'|'+r.staff)),miss=[];
-    if(lo<=hi)fsList().forEach(c=>{for(let d=c.d>lo?c.d:lo;d<=(c.d2||c.d)&&d<=hi;d=addDays(d,1))(c.st||[]).forEach(st=>{if(rInG(st,RSCOPE)&&!done.has(c.fsn+'|'+d+'|'+st))miss.push({c,d,st})})});
+    const LR=live().filter(r=>r.date>=lo&&r.date<=hi),miss=[];
+    if(lo<=hi)fsList().forEach(c=>{for(let d=c.d>lo?c.d:lo;d<=(c.d2||c.d)&&d<=hi;d=addDays(d,1))(c.st||[]).forEach(st=>{if(rInG(st,RSCOPE)&&!fsDone(c,d,st,LR))miss.push({c,d,st})})});
     miss.sort((a,b)=>(a.d+a.st+a.c.fsn).localeCompare(b.d+b.st+b.c.fsn));
-    h+=`<div class="box ${miss.length?'y':''}" style="margin-top:14px"><b>⑧ 漏報檢查：訊息單已施工、還沒報工 ${miss.length} 人次</b><p>${miss.length?miss.map(x=>{const ac=fsActual(x.c,x.d);return `${x.d} ${esc(x.st)} <b>${esc(x.c.fsn)}</b>（${esc(x.c.c)}${x.c.vn?' · 第 '+x.c.vn+' 次':''}）${esc((ac&&ac.a)||x.c.t1)}–${esc((ac&&ac.f)||x.c.t2)}${ac?' 完工報告':''}`}).join('<br>'):'本期間排給工程師的訊息單都有報工。'}</p><div class="hint">${lo<=hi?`比對 ${md(lo)}～${md(hi)}（訊息單只讀最近 45 天；今天以後的不算）`:'這個期間不在訊息單讀取範圍（最近 45 天）內，無法比對'}。依排程、需再次施工的每一次、完工報告日期判斷；同一張單同一天報過一筆就算有報。</div></div>`}
+    h+=`<div class="box ${miss.length?'y':''}" style="margin-top:14px"><b>⑧ 漏報檢查：訊息單已施工、還沒報工 ${miss.length} 人次</b><p>${miss.length?miss.map(x=>{const ac=fsActual(x.c,x.d);return `${x.d} ${esc(x.st)} <b>${esc(x.c.fsn)}</b>（${esc(x.c.c)}${x.c.vn?' · 第 '+x.c.vn+' 次':''}）${esc((ac&&ac.a)||x.c.t1)}–${esc((ac&&ac.f)||x.c.t2)}${ac?' 完工報告':''}`}).join('<br>'):'本期間排給工程師的訊息單都有報工。'}</p><div class="hint">${lo<=hi?`比對 ${md(lo)}～${md(hi)}（訊息單只讀最近 45 天；今天以後的不算）`:'這個期間不在訊息單讀取範圍（最近 45 天）內，無法比對'}。依排程、需再次施工的每一次、完工報告日期判斷；同一張單同一天報過一筆就算有報；沒填單號的廠外紀錄，同一天同一人同客戶也算。內部派工（JB）一起檢查，不需回報的類別（請假／休假等）不列。</div></div>`}
   if(bad.length) h+=`<div class="box r" style="margin-top:14px"><b>待修正 ${bad.length} 筆</b><p>${bad.map(r=>`${r.date} ${esc(r.staff)} ${r.start}–${r.end}：${esc(checkRec(r))}`).join('<br>')}</p></div>`;
   document.getElementById('rBody').innerHTML=h;
 }
@@ -1523,16 +1523,19 @@ async function applyFsLink(code){
 
 // ═══ V3.0 快速報工（一頁）＋訊息單／Repair Shop 資料帶入 ═══
 // 單號判斷：FS 開頭＝訊息單，WO 開頭＝工單；其他＝無單號工作
-const numKind=v=>{v=String(v||'').trim().toUpperCase();return /^FS/.test(v)?'FS':/^WO/.test(v)?'WO':''};
+const numKind=v=>{v=String(v||'').trim().toUpperCase();return /^(FS|JB)/.test(v)?'FS':/^WO/.test(v)?'WO':''};
 const fsList=()=>((M().fsPlan||{}).list)||[];
 const woMap=()=>((M().woIdx||{}).map)||{};
 const fsActual=(c,d)=>((c&&c.rd)||[]).find(x=>x.d===d&&(x.a||x.f))||null; // V3.6.2 完工報告實際時間
 // V3.6.2 待報工：最近 14 天排給這個人、還沒報的 FS（每一天一張）
 function fsPending(S){if(!S)return [];const t=today(),lo=addDays(t,-13),out=[];
-  const done=new Set(live().filter(r=>r.staff===S&&r.fsn).map(r=>r.fsn+'|'+r.date));
-  fsList().forEach(c=>{if(!(c.st||[]).includes(S))return;for(let d=c.d>lo?c.d:lo;d<=(c.d2||c.d)&&d<=t;d=addDays(d,1)){if(!done.has(c.fsn+'|'+d))out.push({c,d})}});
+  const mine=live().filter(r=>r.staff===S&&r.date>=lo);
+  fsList().forEach(c=>{if(!(c.st||[]).includes(S))return;for(let d=c.d>lo?c.d:lo;d<=(c.d2||c.d)&&d<=t;d=addDays(d,1)){if(!fsDone(c,d,S,mine))out.push({c,d})}});
   return out.sort((a,b)=>(a.d+a.c.fsn).localeCompare(b.d+b.c.fsn))}
 function qPickPending(d,fsn){Q.date=d;Q.job=null;qPickNum(fsn)}
+// V3.6.3 有沒有報過：同單號；或沒填單號的廠外紀錄＋同一天同一人同客戶
+const custEq=(a,b)=>{a=String(a||'').replace(/\s/g,'');b=String(b||'').replace(/\s/g,'').replace(/^［[^］]*］/,'');return !!a&&!!b&&(a===b||a.includes(b)||b.includes(a))};
+const fsDone=(c,d,S,recs)=>(recs||live()).some(r=>r.date===d&&r.staff===S&&(r.fsn?String(r.fsn).toUpperCase()===c.fsn:(r.kind==='FS'&&custEq(r.cust,c.c))));
 const fsFind=n=>fsList().find(x=>x.fsn===String(n||'').trim().toUpperCase());
 const rsPlanOf=(d,s)=>(((M().rsPlan||{}).list)||[]).filter(x=>x.d===d&&(!s||x.s===s));
 const fsPlanOf=(d,s)=>fsList().filter(x=>x.d<=d&&d<=(x.d2||x.d)&&(!s||(x.st||[]).includes(s)));
@@ -1567,11 +1570,13 @@ async function applyFsDir(interactive){
   try{if(!await dirPerm(root,interactive))return ' · 訊息單資料夾待授權';
     const t=today(),lo=addDays(t,-45),hi=addDays(t,30),y=+t.slice(0,4),years=[y,y-1,y+1],list=[];
     const cases=await root.getDirectoryHandle('cases');
+    let noRep=['請假／休假'];try{const sf=await (await root.getFileHandle('settings.json')).getFile();const sj=JSON.parse((await sf.text()).replace(/^\ufeff/,''));if(Array.isArray(sj.jobNoReport))noRep=sj.jobNoReport}catch(e){} // V3.6.3 訊息單「不需回報的派工類別」
     for(const yy of years){let dir;try{dir=await cases.getDirectoryHandle(String(yy))}catch(e){continue}
       for await(const[name,h]of dir.entries()){if(h.kind!=='file'||!/\.json$/i.test(name))continue;
         const f=await h.getFile();let c=FSCACHE[name];
         if(!c||c.mod!==f.lastModified){try{c={mod:f.lastModified,j:JSON.parse((await f.text()).replace(/^﻿/,''))}}catch(e){continue}FSCACHE[name]=c}
         const j=c.j;if(!j||!j.fsn||/取消|作廢/.test(j.stage||''))continue;
+        if(j.job&&noRep.includes(j.job.cat))continue; // V3.6.3 請假／休假等不需回報的內部派工不列入
         // V3.6.2 外出 FS：本次排程＋需再次施工的前幾次（visits）＋完工報告實際時間（report.days）
         const V=(Array.isArray(j.visits)?j.visits:[]).filter(v=>v&&v.date&&!v.noShow);
         const RD=((j.report||{}).days||[]).filter(x=>x&&x.date).map(x=>({d:String(x.date).slice(0,10),a:x.arrival||'',f:x.finish||''}));
@@ -1665,9 +1670,9 @@ function renderQuick(){
   if(!S){J.innerHTML='<div class="hint qhint">先點上面的名字</div>'}
   else{const fs=fsPlanOf(Q.date,S),rs=rsPlanOf(Q.date,S);
     const done=live().filter(r=>r.date===Q.date&&r.staff===S);
-    const isDone=(k,v,st)=>done.some(r=>k==='FS'?r.fsn===v:(r.wo===v&&(!st||r.station===st)));
+    const isDone=(k,v,st,c)=>k==='FS'?fsDone(c,Q.date,S,done):done.some(r=>r.wo===v&&(!st||r.station===st));
     let h='';
-    fs.forEach(c=>{h+=`<button class="qjob fs ${Q.job&&Q.job.num===c.fsn?'on':''}" onclick="qPickNum('${esc(c.fsn)}')"><span class="qk">🚐 訊息單${c.vn?' · 第 '+c.vn+' 次':''}${fsActual(c,Q.date)?' · <span class="qact">完工報告時間</span>':''}</span><b>${esc(c.c)}</b><small class="qct" title="${esc(c.ct||c.ty)}">${esc(c.ct||c.ty)}</small><small>${esc(c.t1)}–${esc(c.t2)}${(c.st||[]).length>1?' · '+esc(c.st.join('、')):''}</small>${isDone('FS',c.fsn)?'<span class="qdone">✔ 已報</span>':''}</button>`});
+    fs.forEach(c=>{h+=`<button class="qjob fs ${Q.job&&Q.job.num===c.fsn?'on':''}" onclick="qPickNum('${esc(c.fsn)}')"><span class="qk">🚐 訊息單${c.vn?' · 第 '+c.vn+' 次':''}${fsActual(c,Q.date)?' · <span class="qact">完工報告時間</span>':''}</span><b>${esc(c.c)}</b><small class="qct" title="${esc(c.ct||c.ty)}">${esc(c.ct||c.ty)}</small><small>${esc(c.t1)}–${esc(c.t2)}${(c.st||[]).length>1?' · '+esc(c.st.join('、')):''}</small>${isDone('FS',c.fsn,'',c)?'<span class="qdone">✔ 已報</span>':''}</button>`});
     rs.forEach(p=>{h+=`<button class="qjob rs ${Q.job&&Q.job.num===p.wo&&Q.f.station===p.st?'on':''}" onclick="qPickNum('${esc(p.wo)}','${esc(p.st)}','${esc(p.t1||'')}','${esc(p.t2||'')}')"><span class="qk">🔧 ${esc(p.st)}</span><b>${esc(p.c)} ${esc(p.m)}</b><small>${esc(p.wo)}</small>${p.t1?`<small>${esc(p.t1)}–${esc(p.t2)}</small>`:''}${isDone('WO',p.wo,p.st)?'<span class="qdone">✔ 已報</span>':''}</button>`});
     const P=fsPending(S).filter(x=>x.d!==Q.date);
     const ph=P.length?`<div class="qpend"><div class="hint"><b>🕒 ${esc(S)} 還沒報工的外出 FS（最近 14 天）</b>　點一下會切到那天並帶入</div><div class="qjobs">${P.map(x=>{const ac=fsActual(x.c,x.d);return `<button class="qjob fs pend" data-d="${esc(x.d)}" data-f="${esc(x.c.fsn)}" onclick="qPickPending(this.dataset.d,this.dataset.f)"><span class="qk">${esc(md(x.d))}${x.c.vn?' · 第 '+x.c.vn+' 次':''}${ac?' · <span class="qact">完工報告時間</span>':''}</span><b>${esc(x.c.c)}</b><small>${esc(x.c.fsn)}</small><small>${esc((ac&&ac.a)||x.c.t1)}–${esc((ac&&ac.f)||x.c.t2)}</small></button>`}).join('')}</div></div>`:'';
@@ -1693,7 +1698,7 @@ function qMsg(t,cls){const m=document.getElementById('q-msg');m.className='msg '
 function qPickNum(v,st,t1,t2){
   v=String(v||'').trim().toUpperCase();qMsg('');
   if(!Q.staff){qMsg('⚠ 先點上面的名字','bad');return}
-  const k=numKind(v);if(!k){qMsg('⚠ 單號要 FS 或 WO 開頭；沒有單號的工作請選下面的按鈕','bad');return}
+  const k=numKind(v);if(!k){qMsg('⚠ 單號要 FS、JB 或 WO 開頭；沒有單號的工作請選下面的按鈕','bad');return}
   const L=lookupNum(v,Q.date,Q.staff);Q.job=L;document.getElementById('q-num').value=v;
   if(k==='FS'){const c=L.cs||{};const svc=c.it?svcOfCase(c):'';
     const it=(c.it||[]).map(i=>({model:famOf(i.m,i.f),modelNo:i.m,qty:i.q||1}));
@@ -1760,7 +1765,7 @@ function qBuild(){
   return {...base,kind:'WS',type:F.type}}
 function qSave(){
   const J=Q.job;if(!J)return;const F=Q.f;
-  if(J.kind==='FS'&&!(F.items||[]).some(i=>i.model||i.modelNo)){qMsg('⚠ 設備是空的，請按「✎ 設備或各台工時不同」填寫','bad');return}
+  if(J.kind==='FS'&&!/^JB/.test(J.num||'')&&!(F.items||[]).some(i=>i.model||i.modelNo)){qMsg('⚠ 設備是空的，請按「✎ 設備或各台工時不同」填寫','bad');return}
   const rec=qBuild();const mates=J.kind==='FS'?(F.mates||[]):[];
   const r=commitRec(rec,mates,(t,c)=>qMsg(t,c));if(!r)return;
   Q.job=null;Q.f={};document.getElementById('q-num').value='';renderQuick();

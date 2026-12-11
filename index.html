@@ -175,7 +175,7 @@ body.station .notstation{display:none!important}
 </head>
 <body>
 <div class="ph">
-  <div><h1>報工系統<span class="h1en">Service Time Reporting</span></h1><div class="sub">台灣普熙 技術服務部 · 廠內 Workshop ／ 廠外 Field Service · V3.6.3<span class="role-tag" id="roleTag" style="display:none">報工電腦</span></div></div>
+  <div><h1>報工系統<span class="h1en">Service Time Reporting</span></h1><div class="sub">台灣普熙 技術服務部 · 廠內 Workshop ／ 廠外 Field Service · V3.6.4<span class="role-tag" id="roleTag" style="display:none">報工電腦</span></div></div>
   <div class="right"><span class="sync-st" id="syncSt">尚未設定共用檔</span><button class="sync-btn" id="whoBtn" style="display:none;background:rgba(255,255,255,.15)" onclick="whoDlg()" title="切換身分"></button><button class="sync-btn" id="syncBtn" onclick="syncNow(true)">🔄 同步</button><button class="sync-btn" style="background:rgba(255,255,255,.15)" title="使用說明" onclick="showWizard('help')">❓</button></div>
 </div>
 <div class="tabs">
@@ -216,7 +216,7 @@ body.station .notstation{display:none!important}
   </div>
   <div class="panel" id="p-adm">
  <div class="card admcard">
-  <div class="card-hd"><h2>⚙ 設定</h2><span class="hint">程式版本 V3.6.3</span></div>
+  <div class="card-hd"><h2>⚙ 設定</h2><span class="hint">程式版本 V3.6.4</span></div>
   <div class="mtabs">
     <button class="mtab on" data-m="shared" onclick="mTab('shared')">人員／客戶／機種／站別</button>
     <button class="mtab" data-m="list" onclick="mTab('list')">清單</button>
@@ -1580,7 +1580,9 @@ async function applyFsDir(interactive){
         // V3.6.2 外出 FS：本次排程＋需再次施工的前幾次（visits）＋完工報告實際時間（report.days）
         const V=(Array.isArray(j.visits)?j.visits:[]).filter(v=>v&&v.date&&!v.noShow);
         const RD=((j.report||{}).days||[]).filter(x=>x&&x.date).map(x=>({d:String(x.date).slice(0,10),a:x.arrival||'',f:x.finish||''}));
-        const span=[];if(j.date)span.push({d:j.date,days:j.days,t1:j.tStart,t2:j.tEnd,st:j.staff,vn:V.length?V.length+1:0});
+        // V3.6.4 訊息單 v3.10 分段排程：有 segs 時每一段各自一筆（各段的人、時間），外層 date/days/staff 只是範圍
+        const SG=(Array.isArray(j.segs)?j.segs:[]).filter(g=>g&&g.date);
+        const span=[];if(j.date){if(SG.length)SG.forEach(g=>span.push({d:g.date,days:g.days,t1:g.tStart,t2:g.tEnd,st:g.staff||[],vn:V.length?V.length+1:0}));else span.push({d:j.date,days:j.days,t1:j.tStart,t2:j.tEnd,st:j.staff,vn:V.length?V.length+1:0})}
         V.forEach(v=>span.push({d:v.date,days:v.days,t1:v.tStart,t2:v.tEnd,st:v.staff,vn:+v.n||0}));
         const RE=((j.report||{}).engineers||[]).slice();
         RD.forEach(x=>{if(!span.some(e=>e.d<=x.d&&x.d<=addDays(e.d,Math.max(1,+e.days||1)-1)))span.push({d:x.d,days:1,t1:x.a,t2:x.f,st:RE.length?RE:j.staff,vn:0})});

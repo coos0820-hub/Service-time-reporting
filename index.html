@@ -175,7 +175,7 @@ body.station .notstation{display:none!important}
 </head>
 <body>
 <div class="ph">
-  <div><h1>報工系統<span class="h1en">Service Time Reporting</span></h1><div class="sub">台灣普熙 技術服務部 · 廠內 Workshop ／ 廠外 Field Service · V3.6.4<span class="role-tag" id="roleTag" style="display:none">報工電腦</span></div></div>
+  <div><h1>報工系統<span class="h1en">Service Time Reporting</span></h1><div class="sub">台灣普熙 技術服務部 · 廠內 Workshop ／ 廠外 Field Service · V3.6.5<span class="role-tag" id="roleTag" style="display:none">報工電腦</span></div></div>
   <div class="right"><span class="sync-st" id="syncSt">尚未設定共用檔</span><button class="sync-btn" id="whoBtn" style="display:none;background:rgba(255,255,255,.15)" onclick="whoDlg()" title="切換身分"></button><button class="sync-btn" id="syncBtn" onclick="syncNow(true)">🔄 同步</button><button class="sync-btn" style="background:rgba(255,255,255,.15)" title="使用說明" onclick="showWizard('help')">❓</button></div>
 </div>
 <div class="tabs">
@@ -216,7 +216,7 @@ body.station .notstation{display:none!important}
   </div>
   <div class="panel" id="p-adm">
  <div class="card admcard">
-  <div class="card-hd"><h2>⚙ 設定</h2><span class="hint">程式版本 V3.6.4</span></div>
+  <div class="card-hd"><h2>⚙ 設定</h2><span class="hint">程式版本 V3.6.5</span></div>
   <div class="mtabs">
     <button class="mtab on" data-m="shared" onclick="mTab('shared')">人員／客戶／機種／站別</button>
     <button class="mtab" data-m="list" onclick="mTab('list')">清單</button>
@@ -401,7 +401,7 @@ function persist(){try{localStorage.setItem(LS_KEY,JSON.stringify(DB))}catch(e){
 const M=()=>DB.master;
 const live=()=>DB.records.filter(r=>!r.deleted);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); // V3.6.5 D7-A：onclick 不放資料，資料一律放 data- 屬性
 const code=t=>(t||'').split(' ')[0];
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
@@ -754,7 +754,7 @@ function renderTrash(){const t=document.getElementById('trTbl');if(!t)return;
     .sort((a,b)=>(b.deletedAt||b.updatedAt||0)-(a.deletedAt||a.updatedAt||0));
   t.innerHTML='<tr><th>刪除時間</th><th>刪除人</th><th>報工日</th><th>人員</th><th>類型</th><th>時間</th><th>單號</th><th>內容</th><th class="n">工時</th><th></th></tr>'+
     (rs.length?rs.map(r=>`<tr><td>${fdt(r.deletedAt||r.updatedAt)}</td><td>${esc(r.deletedBy||'—')}</td><td>${md(r.date)}</td><td>${esc(r.staff)}</td><td>${tagHTML(r.type)}</td><td>${r.start}–${r.end}</td><td>${esc(r.fsn||r.wo||'')}</td><td>${esc(recWhat(r))}</td><td class="n">${fmt1(hoursOf(r))}</td>
-      <td>${canRestore(r)?`<button class="btn btn-o btn-s" onclick="restoreRec('${r.id}')">↺ 還原</button>`:''}</td></tr>`).join(''):'<tr><td colspan="10" class="empty">沒有刪除的紀錄</td></tr>')}
+      <td>${canRestore(r)?`<button class="btn btn-o btn-s" data-id="${esc(r.id)}" onclick="restoreRec(this.dataset.id)">↺ 還原</button>`:''}</td></tr>`).join(''):'<tr><td colspan="10" class="empty">沒有刪除的紀錄</td></tr>')}
 const mdl=r=>{if(Array.isArray(r.items)&&r.items.length)return r.items.map(i=>esc([i.modelNo||i.model,i.qty>1?'×'+i.qty:''].join(''))+` <span class="hint">${esc(i.svc)} ${i.hours}h</span>`).join('<br>');return [r.model,r.modelNo].filter(Boolean).map(esc).join(' ')||'<span class="hint">-</span>'};
 function tagHTML(t){const c=code(t);return `<span class="tag" style="background:${TYPE_COLOR[c]||'#546E7A'}">${esc(c)}</span>`}
 function renderList(kind){
@@ -772,7 +772,7 @@ function renderList(kind){
     <td>${r.start}–${r.end}${r.shift?` <span class="hint">${esc(r.shift)}</span>`:''}</td>
     ${isWS?`<td>${esc(r.wo)}</td><td>${mdl(r)}</td><td>${esc(r.station)}${r.unpl?' <span class="qunpl">計畫外</span>':''}</td>`:`<td>${esc(r.cust)}${r.fsn?`<div class="hint">${esc(r.fsn)}</div>`:''}</td><td>${esc(r.svc||'')}</td><td class="n">${r.travel||'-'}</td><td class="n">${fmt1(h-(+r.travel||0))}</td><td>${esc([...new Set([r.wo,...(r.items||[]).map(i=>i.wo)].filter(Boolean))].join(' '))}</td><td>${mdl(r)}</td>`}
     <td class="n"><b>${fmt1(h)}</b></td><td>${esc(r.note)}${e?` <span class="bad-cell">⚠ ${esc(e)}</span>`:''}</td>
-    <td style="white-space:nowrap"><button class="ib" title="編輯" onclick="editRec('${kind}','${r.id}')">✎</button><button class="ib del" title="刪除" onclick="delRec('${r.id}')">✕</button></td></tr>`}).join('');
+    <td style="white-space:nowrap"><button class="ib" title="編輯" data-id="${esc(r.id)}" onclick="editRec('${kind}',this.dataset.id)">✎</button><button class="ib del" title="刪除" data-id="${esc(r.id)}" onclick="delRec(this.dataset.id)">✕</button></td></tr>`}).join('');
   document.getElementById(kind+'-tbl').innerHTML=head+body;
   document.getElementById(kind+'-sum').textContent=`共 ${rows.length} 筆，合計 ${fmt1(tot)} 小時`;
 }
@@ -1666,7 +1666,7 @@ function renderQuick(){
   const lockMe=me&&!can('rec.others');
   document.getElementById('q-me').innerHTML=lockMe?`👤 <b>${esc(me)}</b>`:'';
   document.getElementById('q-staff').style.display=lockMe?'none':'';
-  document.getElementById('q-staff').innerHTML=M().staff.map(s=>`<button class="chip ${Q.staff===s?'on':''}" onclick="qSetStaff('${esc(s)}')">${esc(s)}</button>`).join('');
+  document.getElementById('q-staff').innerHTML=M().staff.map(s=>`<button class="chip ${Q.staff===s?'on':''}" data-v="${esc(s)}" onclick="qSetStaff(this.dataset.v)">${esc(s)}</button>`).join('');
   // 今天的工作卡片
   const S=Q.staff,J=document.getElementById('q-jobs');
   if(!S){J.innerHTML='<div class="hint qhint">先點上面的名字</div>'}
@@ -1674,14 +1674,14 @@ function renderQuick(){
     const done=live().filter(r=>r.date===Q.date&&r.staff===S);
     const isDone=(k,v,st,c)=>k==='FS'?fsDone(c,Q.date,S,done):done.some(r=>r.wo===v&&(!st||r.station===st));
     let h='';
-    fs.forEach(c=>{h+=`<button class="qjob fs ${Q.job&&Q.job.num===c.fsn?'on':''}" onclick="qPickNum('${esc(c.fsn)}')"><span class="qk">🚐 訊息單${c.vn?' · 第 '+c.vn+' 次':''}${fsActual(c,Q.date)?' · <span class="qact">完工報告時間</span>':''}</span><b>${esc(c.c)}</b><small class="qct" title="${esc(c.ct||c.ty)}">${esc(c.ct||c.ty)}</small><small>${esc(c.t1)}–${esc(c.t2)}${(c.st||[]).length>1?' · '+esc(c.st.join('、')):''}</small>${isDone('FS',c.fsn,'',c)?'<span class="qdone">✔ 已報</span>':''}</button>`});
-    rs.forEach(p=>{h+=`<button class="qjob rs ${Q.job&&Q.job.num===p.wo&&Q.f.station===p.st?'on':''}" onclick="qPickNum('${esc(p.wo)}','${esc(p.st)}','${esc(p.t1||'')}','${esc(p.t2||'')}')"><span class="qk">🔧 ${esc(p.st)}</span><b>${esc(p.c)} ${esc(p.m)}</b><small>${esc(p.wo)}</small>${p.t1?`<small>${esc(p.t1)}–${esc(p.t2)}</small>`:''}${isDone('WO',p.wo,p.st)?'<span class="qdone">✔ 已報</span>':''}</button>`});
+    fs.forEach(c=>{h+=`<button class="qjob fs ${Q.job&&Q.job.num===c.fsn?'on':''}" data-v="${esc(c.fsn)}" onclick="qPickNum(this.dataset.v)"><span class="qk">🚐 訊息單${c.vn?' · 第 '+c.vn+' 次':''}${fsActual(c,Q.date)?' · <span class="qact">完工報告時間</span>':''}</span><b>${esc(c.c)}</b><small class="qct" title="${esc(c.ct||c.ty)}">${esc(c.ct||c.ty)}</small><small>${esc(c.t1)}–${esc(c.t2)}${(c.st||[]).length>1?' · '+esc(c.st.join('、')):''}</small>${isDone('FS',c.fsn,'',c)?'<span class="qdone">✔ 已報</span>':''}</button>`});
+    rs.forEach(p=>{h+=`<button class="qjob rs ${Q.job&&Q.job.num===p.wo&&Q.f.station===p.st?'on':''}" data-a="${esc(p.wo)}" data-b="${esc(p.st)}" data-c="${esc(p.t1||'')}" data-d="${esc(p.t2||'')}" onclick="qPickNum(this.dataset.a,this.dataset.b,this.dataset.c,this.dataset.d)"><span class="qk">🔧 ${esc(p.st)}</span><b>${esc(p.c)} ${esc(p.m)}</b><small>${esc(p.wo)}</small>${p.t1?`<small>${esc(p.t1)}–${esc(p.t2)}</small>`:''}${isDone('WO',p.wo,p.st)?'<span class="qdone">✔ 已報</span>':''}</button>`});
     const P=fsPending(S).filter(x=>x.d!==Q.date);
     const ph=P.length?`<div class="qpend"><div class="hint"><b>🕒 ${esc(S)} 還沒報工的外出 FS（最近 14 天）</b>　點一下會切到那天並帶入</div><div class="qjobs">${P.map(x=>{const ac=fsActual(x.c,x.d);return `<button class="qjob fs pend" data-d="${esc(x.d)}" data-f="${esc(x.c.fsn)}" onclick="qPickPending(this.dataset.d,this.dataset.f)"><span class="qk">${esc(md(x.d))}${x.c.vn?' · 第 '+x.c.vn+' 次':''}${ac?' · <span class="qact">完工報告時間</span>':''}</span><b>${esc(x.c.c)}</b><small>${esc(x.c.fsn)}</small><small>${esc((ac&&ac.a)||x.c.t1)}–${esc((ac&&ac.f)||x.c.t2)}</small></button>`}).join('')}</div></div>`:'';
     J.innerHTML=ph+(h?`<div class="hint">📅 ${Q.date===today()?'今天':md(Q.date)} 排給 ${esc(S)} 的工作（點一下帶入）</div><div class="qjobs">${h}</div>`:`<div class="hint qhint">${md(Q.date)} 沒有排給 ${esc(S)} 的訊息單或工單，請輸入單號或選下面的工作</div>`)}
   // 無單號工作
   const oth=wsTypes().filter(t=>!['WS'].includes(code(t)));
-  document.getElementById('q-other').innerHTML=oth.map(t=>`<button class="chip ${Q.job&&Q.job.kind==='OT'&&Q.f.type===t?'on':''}" onclick="qPickOther('${esc(t)}')">${esc(code(t))}<small>${esc(t.split(' ').slice(1).join(' '))}</small></button>`).join('')
+  document.getElementById('q-other').innerHTML=oth.map(t=>`<button class="chip ${Q.job&&Q.job.kind==='OT'&&Q.f.type===t?'on':''}" data-v="${esc(t)}" onclick="qPickOther(this.dataset.v)">${esc(code(t))}<small>${esc(t.split(' ').slice(1).join(' '))}</small></button>`).join('')
     +(!S||isFsEng(S)?`<button class="chip ${Q.job&&Q.job.kind==='OT'&&Q.f.svc==='廠內作業'?'on':''}" onclick="qPickOther('','廠內作業')">廠內作業<small>廠外人員</small></button>`:'');
   renderQFresh();renderQForm();renderQDay();
 }
@@ -1719,7 +1719,7 @@ function qTogMate(n){const a=Q.f.mates||[];Q.f.mates=a.includes(n)?a.filter(x=>x
 function renderQForm(){
   const box=document.getElementById('q-form');if(!box)return;const J=Q.job,F=Q.f;
   if(!J){box.innerHTML='';return}
-  const chips=(k,opts,lab)=>opts.map(o=>`<button class="chip ${String(F[k])===String(o)?'on':''}" onclick="qSet('${k}','${esc(o)}')">${lab?lab(o):esc(o)}</button>`).join('');
+  const chips=(k,opts,lab)=>opts.map(o=>`<button class="chip ${String(F[k])===String(o)?'on':''}" data-v="${esc(o)}" onclick="qSet('${k}',this.dataset.v)">${lab?lab(o):esc(o)}</button>`).join('');
   const time=`<div class="qf"><label class="req">時間</label><div><div class="chips" id="q-shift">${chips('shift',Object.keys(M().shifts))}</div>
     <div class="qrow" style="margin-top:6px"><input class="inp t" id="q-start" value="${esc(F.start)}" placeholder="開始" inputmode="numeric"> – <input class="inp t" id="q-end" value="${esc(F.end)}" placeholder="結束" inputmode="numeric"><span class="qcalc" id="q-calc"></span></div></div></div>`;
   let head='',body='';
@@ -1732,7 +1732,7 @@ function renderQForm(){
     ${c?'':`<div class="qf"><label class="req">客戶</label><input class="inp" id="q-cust" list="custList" value="${esc(F.cust)}"></div>`}
     <div class="qf"><label>設備</label><div class="qitems">${(F.items||[]).map((i,k)=>`<span class="qit">${esc(i.model||'')} <b>${esc(i.modelNo||'—')}</b>${i.qty>1?' ×'+i.qty:''}</span>`).join('')}
       <button class="btn btn-o btn-s" onclick="qToDetail()">✎ 設備或各台工時不同</button><div class="hint">現場工時依台數自動分到各台</div></div></div>
-    ${(M().staff.length>1&&can('rec.others'))?`<div class="qf"><label>同行人員</label><div class="chips">${M().staff.filter(x=>x!==Q.staff).map(x=>`<button class="chip ${(F.mates||[]).includes(x)?'on':''}" onclick="qTogMate('${esc(x)}')">${esc(x)}</button>`).join('')}<div class="hint" style="flex-basis:100%">勾起來的人各存一筆一樣的紀錄</div></div></div>`:''}`}
+    ${(M().staff.length>1&&can('rec.others'))?`<div class="qf"><label>同行人員</label><div class="chips">${M().staff.filter(x=>x!==Q.staff).map(x=>`<button class="chip ${(F.mates||[]).includes(x)?'on':''}" data-v="${esc(x)}" onclick="qTogMate(this.dataset.v)">${esc(x)}</button>`).join('')}<div class="hint" style="flex-basis:100%">勾起來的人各存一筆一樣的紀錄</div></div></div>`:''}`}
   else if(J.kind==='WO'){
     head=J.found?`<div class="qinfo rs"><span class="qk">🔧 ${esc(J.num)}${F.unpl?' <span class="qunpl">計畫外</span>':''}</span><b>${esc(J.c||'')} ${esc(F.modelNo||'')}</b>${F.model?`<div class="hint">${esc(F.model)}</div>`:''}</div>`
       :`<div class="qinfo warn"><span class="qk">🔧 ${esc(J.num)}${F.unpl?' <span class="qunpl">計畫外</span>':''}</span><b>查不到這張工單</b><div class="hint">${Object.keys(woMap()).length?'可能是單號打錯，或 Repair Shop 還沒建這張工單。':'這台裝置沒有 Repair Shop 工單資料。'}仍可報工，請確認型號。</div></div>`;
@@ -1798,10 +1798,10 @@ function renderQDay(){
     const what=r.kind==='FS'?([r.cust,r.svc].filter(Boolean).join(' · ')||r.note):c==='WS'?[r.station,r.modelNo||r.model].filter(Boolean).join(' · '):(r.type.split(' ').slice(1).join(' '));
     const num=r.fsn||r.wo||'';
     return `<div class="qday">${tagHTML(r.type)}<div class="qd1"><b>${r.start}–${r.end}</b> ${esc(what)}${r.unpl?' <span class="qunpl">計畫外</span>':''}<div class="hint">${esc(num)}${num&&r.note?' · ':''}${esc(r.note||'')}</div></div><span class="qh">${fmt1(hoursOf(r))}h</span>
-      <button class="ib" title="修改" onclick="editRec('${k}','${r.id}');showTab('${k}')">✎</button><button class="ib del" title="刪除" onclick="delRec('${r.id}')">✕</button></div>`}).join('')
+      <button class="ib" title="修改" data-id="${esc(r.id)}" onclick="editRec('${k}',this.dataset.id);showTab('${k}')">✎</button><button class="ib del" title="刪除" data-id="${esc(r.id)}" onclick="delRec(this.dataset.id)">✕</button></div>`}).join('')
     :'<div class="hint">還沒有紀錄</div>';
   const del=DB.records.filter(r=>r.deleted&&r.date===Q.date&&r.staff===S&&canRestore(r));
-  if(del.length)box.insertAdjacentHTML('beforeend',`<details class="qdel"><summary>🗑 這天刪除的紀錄（${del.length}）</summary>${del.map(r=>`<div class="qday">${tagHTML(r.type)}<div class="qd1"><s>${r.start}–${r.end}</s> ${esc(recWhat(r))}<div class="hint">${fdt(r.deletedAt||r.updatedAt)} ${esc(r.deletedBy||'')} 刪除</div></div><button class="btn btn-o btn-s" onclick="restoreRec('${r.id}')">↺ 還原</button></div>`).join('')}</details>`)}
+  if(del.length)box.insertAdjacentHTML('beforeend',`<details class="qdel"><summary>🗑 這天刪除的紀錄（${del.length}）</summary>${del.map(r=>`<div class="qday">${tagHTML(r.type)}<div class="qd1"><s>${r.start}–${r.end}</s> ${esc(recWhat(r))}<div class="hint">${fdt(r.deletedAt||r.updatedAt)} ${esc(r.deletedBy||'')} 刪除</div></div><button class="btn btn-o btn-s" data-id="${esc(r.id)}" onclick="restoreRec(this.dataset.id)">↺ 還原</button></div>`).join('')}</details>`)}
 
 // ═══ 共用 ═══
 function showTab(p){document.querySelectorAll('.tab[data-p]').forEach(t=>t.classList.toggle('active',t.dataset.p===p));

@@ -176,7 +176,7 @@ body.station .notstation{display:none!important}
 </head>
 <body>
 <div class="ph">
-  <div><h1>報工系統<span class="h1en">Service Time Reporting</span></h1><div class="sub">台灣普熙 技術服務部 · 廠內 Workshop ／ 廠外 Field Service · V3.6.6<span class="role-tag" id="roleTag" style="display:none">報工電腦</span></div></div>
+  <div><h1>報工系統<span class="h1en">Service Time Reporting</span></h1><div class="sub">台灣普熙 技術服務部 · 廠內 Workshop ／ 廠外 Field Service · V3.6.7<span class="role-tag" id="roleTag" style="display:none">報工電腦</span></div></div>
   <div class="right"><span class="sync-st" id="syncSt">尚未設定共用檔</span><button class="sync-btn" id="whoBtn" style="display:none;background:rgba(255,255,255,.15)" onclick="whoDlg()" title="切換身分"></button><button class="sync-btn" id="syncBtn" onclick="syncNow(true)">🔄 同步</button><button class="sync-btn" style="background:rgba(255,255,255,.15)" title="使用說明" onclick="showWizard('help')">❓</button></div>
 </div>
 <div class="tabs">
@@ -217,7 +217,7 @@ body.station .notstation{display:none!important}
   </div>
   <div class="panel" id="p-adm">
  <div class="card admcard">
-  <div class="card-hd"><h2>⚙ 設定</h2><span class="hint">程式版本 V3.6.6</span></div>
+  <div class="card-hd"><h2>⚙ 設定</h2><span class="hint">程式版本 V3.6.7</span></div>
   <div class="mtabs">
     <button class="mtab on" data-m="shared" onclick="mTab('shared')">人員／客戶／機種／站別</button>
     <button class="mtab" data-m="list" onclick="mTab('list')">清單</button>
@@ -1059,7 +1059,8 @@ function exportCSV(scope){
   if(!need('export'))return;
   const rs=explode((scope==='month'?monthRecs():live()).slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)));
   const cols=['區分','日期','人員','類型代碼','工作類型','時段','開始','結束','總工時h','交通h','現場h','工單號','機種','型號','台數','站別','客戶','服務項目','FSN','備註','檢查'];
-  const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const q=v=>{let s=String(v??'');if(typeof v!=='number'&&/^[=+\-@\t\r]/.test(s))s="'"+s; // V3.6.7 S11：= + - @ 開頭的文字加 '，Excel 開 CSV 不會當公式
+    return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   const lines=[cols.join(',')].concat(rs.map(r=>{const h=Math.round(HRS(r)*100)/100,t=+r.travel||0;
     return [r.kind==='WS'?'廠內':'廠外',r.date,r.staff,code(r.type),r.type,r.shift,r.start,r.end,h,r.kind==='FS'?t:'',r.kind==='FS'?Math.round((h-t)*100)/100:'',r.wo,r.model,r.modelNo,r._qty||'',r.station,r.cust,r.svc,r.fsn||'',r.note,checkRec(DB.records.find(x=>x.id===r.id)||r)||'OK'].map(q).join(',')}));
   download('﻿'+lines.join('\r\n'),`報工_${scope==='month'?(RSCOPE==='all'?'':RSC_NAME[RSCOPE]+'_')+document.getElementById('rFrom').value+'~'+document.getElementById('rTo').value:'全部'}.csv`,'text/csv;charset=utf-8');
